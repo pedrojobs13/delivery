@@ -12,7 +12,7 @@ postman/
   delivery-microservices.postman_collection.json
 ```
 
-Os serviços operam de forma desacoplada seguindo o padrão *Database per Service*. O `pedidos-service` consulta o `catalogo-service` via HTTP (`CatalogoClient`).
+Os serviços operam de forma desacoplada seguindo o padrão *Database per Service*. O `pedidos-service` consulta o `catalogo-service` via HTTP (`CatalogoFeignClient`).
 
 ## Pré-requisitos
 

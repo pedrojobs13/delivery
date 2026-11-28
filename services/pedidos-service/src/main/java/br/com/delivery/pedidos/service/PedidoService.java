@@ -3,12 +3,9 @@ package br.com.delivery.pedidos.service;
 import br.com.delivery.pedidos.api.dto.CriarItemPedidoRequest;
 import br.com.delivery.pedidos.api.dto.CriarPedidoRequest;
 import br.com.delivery.pedidos.api.dto.PedidoResponse;
-import br.com.delivery.pedidos.infrastructure.CatalogoClient;
-import br.com.delivery.pedidos.domain.FormaPagamento;
-import br.com.delivery.pedidos.domain.ItemPedido;
-import br.com.delivery.pedidos.domain.Pedido;
-import br.com.delivery.pedidos.domain.StatusPedido;
+import br.com.delivery.pedidos.domain.*;
 import br.com.delivery.pedidos.repository.PedidoRepository;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -16,43 +13,43 @@ import java.util.List;
 import java.util.NoSuchElementException;
 
 @Service
+@RequiredArgsConstructor
 public class PedidoService {
 
     private final PedidoRepository pedidoRepository;
-    private final CatalogoClient catalogoClient;
-
-    public PedidoService(PedidoRepository pedidoRepository, CatalogoClient catalogoClient) {
-        this.pedidoRepository = pedidoRepository;
-        this.catalogoClient = catalogoClient;
-    }
+    private final CatalogoGateway catalogoGateway;
 
     @Transactional
     public PedidoResponse criarPedido(CriarPedidoRequest request) {
-        Pedido pedido = new Pedido();
-        pedido.setClienteNome(request.clienteNome());
-        pedido.setEnderecoEntrega(request.enderecoEntrega());
-        pedido.setStatus(StatusPedido.PENDENTE);
-        pedido.setPago(false);
+        Pedido pedido = Pedido.builder()
+                .clienteNome(request.clienteNome())
+                .enderecoEntrega(request.enderecoEntrega())
+                .status(StatusPedido.PENDENTE)
+                .pago(false)
+                .build();
 
         for (CriarItemPedidoRequest itemRequest : request.itens()) {
-            ItemPedido item = new ItemPedido();
-            item.setProdutoId(itemRequest.produtoId());
-            item.setQuantidade(itemRequest.quantidade());
-            item.setPrecoUnitario(itemRequest.precoUnitario());
 
-            String nomeProduto = itemRequest.nomeProduto();
-            if (nomeProduto == null || nomeProduto.isBlank()) {
-                try {
-                    var produtoCatalogo = catalogoClient.buscarProduto(itemRequest.produtoId());
-                    if (produtoCatalogo != null && produtoCatalogo.nome() != null) {
-                        nomeProduto = produtoCatalogo.nome();
-                    }
-                } catch (Exception e) {
-                    nomeProduto = "Produto #" + itemRequest.produtoId();
-                }
+            var produto = catalogoGateway.buscarProduto(itemRequest.produtoId());
+
+            if (produto == null) {
+                throw new NoSuchElementException(
+                        "Produto não encontrado: " + itemRequest.produtoId()
+                );
             }
-            item.setNomeProduto(nomeProduto);
 
+            if (!produto.disponivel()) {
+                throw new IllegalArgumentException(
+                        "Produto indisponível: " + produto.nome()
+                );
+            }
+
+            ItemPedido item = ItemPedido.builder()
+                    .produtoId(produto.id())
+                    .nomeProduto(produto.nome())
+                    .quantidade(itemRequest.quantidade())
+                    .precoUnitario(itemRequest.precoUnitario())
+                    .build();
             pedido.adicionarItem(item);
         }
 

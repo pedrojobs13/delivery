@@ -1,10 +1,13 @@
 package br.com.delivery.pedidos.api;
 
-import br.com.delivery.pedidos.api.dto.*;
-import br.com.delivery.pedidos.infrastructure.CatalogoClient;
+import br.com.delivery.pedidos.api.dto.CriarPedidoRequest;
+import br.com.delivery.pedidos.api.dto.PagamentoRequest;
+import br.com.delivery.pedidos.api.dto.PedidoResponse;
+import br.com.delivery.pedidos.api.dto.SituacaoRequest;
 import br.com.delivery.pedidos.domain.StatusPedido;
 import br.com.delivery.pedidos.service.PedidoService;
 import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -13,32 +16,11 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/pedidos")
+@RequiredArgsConstructor
 public class PedidosController {
 
-    private final CatalogoClient catalogoClient;
     private final PedidoService pedidoService;
 
-    public PedidosController(CatalogoClient catalogoClient, PedidoService pedidoService) {
-        this.catalogoClient = catalogoClient;
-        this.pedidoService = pedidoService;
-    }
-
-    @PostMapping("/pre-validacoes")
-    public ResponseEntity<PreValidacaoPedidoResponse> preValidar(
-            @Valid @RequestBody PreValidacaoPedidoRequest request
-    ) {
-        CatalogoClient.ProdutoCatalogoResponse produto =
-                catalogoClient.buscarProduto(request.produtoId());
-
-        PreValidacaoPedidoResponse resposta = new PreValidacaoPedidoResponse(
-                produto.id(),
-                request.quantidade(),
-                produto.nome(),
-                produto.disponivel()
-        );
-
-        return ResponseEntity.ok(resposta);
-    }
 
     @PostMapping
     public ResponseEntity<PedidoResponse> criarPedido(@Valid @RequestBody CriarPedidoRequest request) {

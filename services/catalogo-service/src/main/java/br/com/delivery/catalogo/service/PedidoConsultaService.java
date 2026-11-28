@@ -20,8 +20,9 @@ import java.util.Map;
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class PedidoConsultaService {
-    private final PedidoConsultaRepository pedidoConsultaRepository;
+    // consulta os pedidos já realizados
 
+    private final PedidoConsultaRepository pedidoConsultaRepository;
 
     public List<PedidoConsulta> listar() {
         return pedidoConsultaRepository.findAll();

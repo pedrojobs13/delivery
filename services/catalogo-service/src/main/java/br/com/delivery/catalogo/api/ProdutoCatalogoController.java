@@ -12,9 +12,10 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
-@RequestMapping("/produtos")
+@RequestMapping("catalogo/produtos")
 @RequiredArgsConstructor
 public class ProdutoCatalogoController {
+// consulta o catalogo disponivel dos pedidos
 
     private final ProdutoCatalogoService service;
 
@@ -34,7 +35,7 @@ public class ProdutoCatalogoController {
         return ResponseEntity.ok(service.buscar(id));
     }
 
-    @PutMapping("/internal/catalogo")
+    @PutMapping("/internal")
     public ResponseEntity<Void> atualizarCatalogo(
             @RequestBody List<ProdutoConsulta> produtos)
             throws CatalogoInvalidoException {
