@@ -7,6 +7,7 @@ import br.com.delivery.pedidos.domain.*;
 import br.com.delivery.pedidos.repository.PedidoRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,6 +22,7 @@ public class PedidoService {
     private final PedidoRepository pedidoRepository;
     private final CatalogoGateway catalogoGateway;
     private final DadosConsultaGateway dadosConsultaGateway;
+    private final ApplicationEventPublisher eventos;
 
     @Transactional
     public PedidoResponse criarPedido(CriarPedidoRequest request) {
@@ -58,6 +60,7 @@ public class PedidoService {
         }
 
         Pedido salvo = pedidoRepository.save(pedido);
+        publicarAlteracao(salvo);
         return PedidoResponse.from(salvo);
     }
 
@@ -68,6 +71,7 @@ public class PedidoService {
 
         pedido.marcarComoPago(formaPagamento);
         Pedido salvo = pedidoRepository.save(pedido);
+        publicarAlteracao(salvo);
         return PedidoResponse.from(salvo);
     }
 
@@ -83,7 +87,9 @@ public class PedidoService {
         Pedido pedido = pedidoRepository.findById(pedidoId)
                 .orElseThrow(() -> new NoSuchElementException("Pedido não encontrado com ID: " + pedidoId));
         pedido.cancelar();
-        return PedidoResponse.from(pedidoRepository.save(pedido));
+        Pedido salvo = pedidoRepository.save(pedido);
+        publicarAlteracao(salvo);
+        return PedidoResponse.from(salvo);
     }
 
     @Transactional
@@ -91,7 +97,9 @@ public class PedidoService {
         Pedido pedido = pedidoRepository.findById(pedidoId)
                 .orElseThrow(() -> new NoSuchElementException("Pedido não encontrado com ID: " + pedidoId));
         pedido.alterarSituacao(novaSituacao);
-        return PedidoResponse.from(pedidoRepository.save(pedido));
+        Pedido salvo = pedidoRepository.save(pedido);
+        publicarAlteracao(salvo);
+        return PedidoResponse.from(salvo);
     }
 
     @Transactional(readOnly = true)
@@ -121,5 +129,12 @@ public class PedidoService {
         Pedido pedido = pedidoRepository.findComItensById(pedidoId)
                 .orElseThrow(() -> new NoSuchElementException("Pedido não encontrado com ID: " + pedidoId));
         dadosConsultaGateway.atualizarPedido(pedido);
+    }
+
+    /**
+     * Avisa que o pedido mudou (L6). Nada é enviado aqui: o listener só age depois do commit.
+     */
+    private void publicarAlteracao(Pedido pedido) {
+        eventos.publishEvent(new PedidoAlteradoEvent(pedido.getId()));
     }
 }
