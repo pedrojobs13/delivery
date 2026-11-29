@@ -20,6 +20,7 @@ public class PedidoService {
 
     private final PedidoRepository pedidoRepository;
     private final CatalogoGateway catalogoGateway;
+    private final DadosConsultaGateway dadosConsultaGateway;
 
     @Transactional
     public PedidoResponse criarPedido(CriarPedidoRequest request) {
@@ -106,5 +107,19 @@ public class PedidoService {
             pedidos = pedidoRepository.findAll();
         }
         return pedidos.stream().map(PedidoResponse::from).toList();
+    }
+
+    /**
+     * Reenvia a cópia atual do pedido ao serviço de consulta (L6).
+     * Sem @Transactional de propósito: a leitura já vem com os itens e a chamada HTTP
+     * não segura a conexão do banco enquanto espera a resposta do outro serviço.
+     *
+     * @throws NoSuchElementException       se o pedido não existe (404)
+     * @throws SincronizacaoFalhouException se o serviço de consulta falhar (503)
+     */
+    public void sincronizar(Long pedidoId) {
+        Pedido pedido = pedidoRepository.findComItensById(pedidoId)
+                .orElseThrow(() -> new NoSuchElementException("Pedido não encontrado com ID: " + pedidoId));
+        dadosConsultaGateway.atualizarPedido(pedido);
     }
 }

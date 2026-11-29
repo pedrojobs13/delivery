@@ -1,5 +1,6 @@
 package br.com.delivery.pedidos.api;
 
+import br.com.delivery.pedidos.domain.SincronizacaoFalhouException;
 import feign.FeignException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -54,5 +55,13 @@ public class GlobalExceptionHandler {
                         "erro",
                         "Não foi possível consultar o catálogo. Tente novamente."
                 ));
+    }
+
+    @ExceptionHandler(SincronizacaoFalhouException.class)
+    public ResponseEntity<Map<String, String>> tratarFalhaSincronizacao(
+            SincronizacaoFalhouException ex
+    ) {
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                .body(Map.of("erro", ex.getMessage()));
     }
 }

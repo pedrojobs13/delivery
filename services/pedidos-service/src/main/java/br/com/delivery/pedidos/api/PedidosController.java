@@ -60,4 +60,10 @@ public class PedidosController {
     public ResponseEntity<PedidoResponse> cancelar(@PathVariable Long id) {
         return ResponseEntity.ok(pedidoService.cancelar(id));
     }
+
+    @PostMapping("/{id}/sincronizar")
+    public ResponseEntity<Void> sincronizar(@PathVariable Long id) {
+        pedidoService.sincronizar(id);
+        return ResponseEntity.noContent().build();
+    }
 }

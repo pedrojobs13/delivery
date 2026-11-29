@@ -47,7 +47,7 @@ spring:
               uri: "${PEDIDOS_URL:http://localhost:8082}"
               predicates:
                 - Method=POST
-                - Path=/pedidos,/pedidos/{id:[0-9]+}/pagar
+                - Path=/pedidos,/pedidos/{id:[0-9]+}/pagar,/pedidos/{id:[0-9]+}/sincronizar
 
             - id: alterar-pedido
               uri: "${PEDIDOS_URL:http://localhost:8082}"
