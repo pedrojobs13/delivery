@@ -6,3 +6,5 @@ target/
 .project
 .settings/
 *.db
+
+.DS_Store
