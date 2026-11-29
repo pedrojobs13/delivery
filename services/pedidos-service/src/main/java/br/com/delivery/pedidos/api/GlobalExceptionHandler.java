@@ -17,9 +17,12 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(FalhaSincronizacaoException.class)
     public ResponseEntity<Map<String, String>> tratarFalhaSincronizacao(FalhaSincronizacaoException ex) {
         FeignException causa = (FeignException) ex.getCause();
-        HttpStatus status = causa.status() < 0 || causa.status() >= 500
-                ? HttpStatus.SERVICE_UNAVAILABLE : HttpStatus.BAD_GATEWAY;
-        return ResponseEntity.status(status).body(Map.of("erro", ex.getMessage()));
+        if (causa.status() < 0 || causa.status() >= 500) {
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                    .body(Map.of("erro", ex.getMessage()));
+        }
+        return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
+                .body(Map.of("erro", ex.getMessage()));
     }
 
     @ExceptionHandler(NoSuchElementException.class)
