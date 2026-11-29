@@ -47,7 +47,7 @@ public class ProdutoCatalogoService {
             throws ProdutoNaoEncontradoException {
 
         ProdutoConsulta produto = repository
-                .findByIdAndDisponivelTrue(id)
+                .findById(id)
                 .orElseThrow(() ->
                         new ProdutoNaoEncontradoException(
                                 "Produto não encontrado ou indisponível"

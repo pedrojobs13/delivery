@@ -12,5 +12,6 @@
     <modules>
         <module>services/catalogo-service</module>
         <module>services/pedidos-service</module>
+        <module>services/api-gateway</module>
     </modules>
 </project>

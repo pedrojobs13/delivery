@@ -1,0 +1,56 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    gateway:
+      server:
+        webflux:
+          routes:
+            - id: consultar-produtos
+              uri: "${CATALOGO_URL:http://localhost:8081}"
+              predicates:
+                - Method=GET
+                - Path=/produtos,/produtos/{id:[0-9]+}
+              filters:
+                - PrefixPath=/catalogo
+
+            - id: consultar-produtos-do-catalogo
+              uri: "${CATALOGO_URL:http://localhost:8081}"
+              predicates:
+                - Method=GET
+                - Path=/catalogo/produtos,/catalogo/produtos/{id:[0-9]+}
+
+            - id: contar-pedidos
+              uri: "${CATALOGO_URL:http://localhost:8081}"
+              predicates:
+                - Method=GET
+                - Path=/pedidos/contagens
+
+            - id: consultar-copias-de-pedidos
+              uri: "${CATALOGO_URL:http://localhost:8081}"
+              predicates:
+                - Method=GET
+                - Path=/catalogo/pedidos,/catalogo/pedidos/{id:[0-9]+},/catalogo/pedidos/contagens
+              filters:
+                - StripPrefix=1
+
+            - id: consultar-pedidos
+              uri: "${PEDIDOS_URL:http://localhost:8082}"
+              predicates:
+                - Method=GET
+                - Path=/pedidos,/pedidos/{id:[0-9]+}
+
+            - id: criar-ou-pagar-pedido
+              uri: "${PEDIDOS_URL:http://localhost:8082}"
+              predicates:
+                - Method=POST
+                - Path=/pedidos,/pedidos/{id:[0-9]+}/pagar
+
+            - id: alterar-pedido
+              uri: "${PEDIDOS_URL:http://localhost:8082}"
+              predicates:
+                - Method=PATCH
+                - Path=/pedidos/{id:[0-9]+}/situacao,/pedidos/{id:[0-9]+}/cancelar

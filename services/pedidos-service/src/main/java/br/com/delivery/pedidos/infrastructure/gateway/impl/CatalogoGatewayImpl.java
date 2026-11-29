@@ -5,6 +5,8 @@ import br.com.delivery.pedidos.domain.ProdutoCatalogo;
 import br.com.delivery.pedidos.infrastructure.gateway.CatalogoFeignClient;
 import feign.FeignException;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.log4j.Log4j;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.util.NoSuchElementException;

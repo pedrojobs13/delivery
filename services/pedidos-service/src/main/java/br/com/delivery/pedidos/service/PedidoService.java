@@ -6,6 +6,7 @@ import br.com.delivery.pedidos.api.dto.PedidoResponse;
 import br.com.delivery.pedidos.domain.*;
 import br.com.delivery.pedidos.repository.PedidoRepository;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -14,6 +15,7 @@ import java.util.NoSuchElementException;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class PedidoService {
 
     private final PedidoRepository pedidoRepository;
@@ -30,6 +32,7 @@ public class PedidoService {
 
         for (CriarItemPedidoRequest itemRequest : request.itens()) {
 
+            log.info("Produto encontrado no catálogo: " + itemRequest.produtoId());
             var produto = catalogoGateway.buscarProduto(itemRequest.produtoId());
 
             if (produto == null) {
