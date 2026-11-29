@@ -4,9 +4,13 @@ import br.com.delivery.pedidos.api.dto.CriarItemPedidoRequest;
 import br.com.delivery.pedidos.api.dto.CriarPedidoRequest;
 import br.com.delivery.pedidos.api.dto.PedidoResponse;
 import br.com.delivery.pedidos.domain.*;
+import br.com.delivery.pedidos.infrastructure.gateway.PedidoConsultaConversor;
+import br.com.delivery.pedidos.infrastructure.gateway.PedidoConsultaFeignClient;
 import br.com.delivery.pedidos.repository.PedidoRepository;
+import feign.FeignException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,6 +24,8 @@ public class PedidoService {
 
     private final PedidoRepository pedidoRepository;
     private final CatalogoGateway catalogoGateway;
+    private final PedidoConsultaFeignClient pedidoConsultaFeignClient;
+    private final ApplicationEventPublisher eventos;
 
     @Transactional
     public PedidoResponse criarPedido(CriarPedidoRequest request) {
@@ -57,7 +63,9 @@ public class PedidoService {
         }
 
         Pedido salvo = pedidoRepository.save(pedido);
-        return PedidoResponse.from(salvo);
+        PedidoResponse resposta = PedidoResponse.from(salvo);
+        eventos.publishEvent(new PedidoAtualizadoParaConsulta(resposta));
+        return resposta;
     }
 
     @Transactional
@@ -67,7 +75,9 @@ public class PedidoService {
 
         pedido.marcarComoPago(formaPagamento);
         Pedido salvo = pedidoRepository.save(pedido);
-        return PedidoResponse.from(salvo);
+        PedidoResponse resposta = PedidoResponse.from(salvo);
+        eventos.publishEvent(new PedidoAtualizadoParaConsulta(resposta));
+        return resposta;
     }
 
     @Transactional(readOnly = true)
@@ -77,20 +87,34 @@ public class PedidoService {
         return PedidoResponse.from(pedido);
     }
 
+    @Transactional(readOnly = true)
+    public void sincronizar(Long pedidoId) {
+        PedidoResponse pedido = buscarPorId(pedidoId);
+        try {
+            pedidoConsultaFeignClient.atualizarPedido(pedidoId, PedidoConsultaConversor.converter(pedido));
+        } catch (FeignException ex) {
+            throw new FalhaSincronizacaoException(ex);
+        }
+    }
+
     @Transactional
     public PedidoResponse cancelar(Long pedidoId) {
         Pedido pedido = pedidoRepository.findById(pedidoId)
                 .orElseThrow(() -> new NoSuchElementException("Pedido não encontrado com ID: " + pedidoId));
         pedido.cancelar();
-        return PedidoResponse.from(pedidoRepository.save(pedido));
+        PedidoResponse resposta = PedidoResponse.from(pedidoRepository.save(pedido));
+        eventos.publishEvent(new PedidoAtualizadoParaConsulta(resposta));
+        return resposta;
     }
 
     @Transactional
-    public PedidoResponse alterarSituacao(Long pedidoId, StatusPedido novaSituacao) {
+    public PedidoResponse avancarSituacao(Long pedidoId, StatusPedido novaSituacao) {
         Pedido pedido = pedidoRepository.findById(pedidoId)
                 .orElseThrow(() -> new NoSuchElementException("Pedido não encontrado com ID: " + pedidoId));
-        pedido.alterarSituacao(novaSituacao);
-        return PedidoResponse.from(pedidoRepository.save(pedido));
+        pedido.avancarSituacao(novaSituacao);
+        PedidoResponse resposta = PedidoResponse.from(pedidoRepository.save(pedido));
+        eventos.publishEvent(new PedidoAtualizadoParaConsulta(resposta));
+        return resposta;
     }
 
     @Transactional(readOnly = true)

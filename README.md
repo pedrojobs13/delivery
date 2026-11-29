@@ -43,10 +43,18 @@ mvn -pl services/pedidos-service spring-boot:run
 
 ### 2. Pedidos (`http://localhost:8082`)
 
-* `POST /pedidos/pre-validacoes`: Pré-valida disponibilidade do item no catálogo.
 * `POST /pedidos`: Cria um novo pedido com status inicial `PENDENTE` e `pago = false`.
 * `POST /pedidos/{id}/pagar`: Simula o pagamento do pedido (ex: `PIX`, `CARTAO_CREDITO`, `CARTAO_DEBITO`, `DINHEIRO`). Avança o status do pedido de `PENDENTE` para `CONFIRMADO` e define `pago = true` com timestamp `pagoEm`.
-* `GET /pedidos/{id}`: Consulta os detalhes do pedido por ID.
-* `GET /pedidos`: Lista pedidos com suporte a filtros opcionais por `status` e `pago` (ex: `/pedidos?status=CONFIRMADO&pago=true`).
+* `PATCH /pedidos/{id}/avancar-situacao`: Avança para a próxima situação permitida, informada no JSON. Exemplo: `{"situacao":"EM_PREPARO"}`.
+* `PATCH /pedidos/{id}/cancelar`: Cancela um pedido em situação permitida.
+* `POST /pedidos/{id}/sincronizar`: Reenvia manualmente o pedido ao serviço de Consultas, diretamente na porta 8082.
 
-A coleção completa para testes está disponível em `postman/delivery-microservices.postman_collection.json`.
+### 3. Consultas de pedidos
+
+As consultas `GET /pedidos` e `GET /pedidos/{id}` são atendidas pelo serviço de consultas no Catálogo (`http://localhost:8081`). Pelo Gateway (`http://localhost:8080`), os mesmos caminhos são direcionados para esse serviço. Os filtros de status e pagamento antes disponíveis no serviço de Pedidos não estão implementados nessas consultas.
+
+Após criar, pagar, avançar ou cancelar um pedido, Pedidos tenta enviar a cópia a Consultas. Se a comunicação falhar, o pedido continua salvo, a falha aparece no log e é preciso reenviar manualmente. Não há fila nem reenvio automático; falhas e alterações próximas podem deixar a consulta desatualizada.
+
+**Limitações atuais:** bancos SQLite criados anteriormente podem manter restrições antigas de situações e pagamentos e precisam de atualização que preserve os dados. O identificador do cliente é enviado como `null`, pois não existe no modelo atual de Pedidos. O contrato de disponibilidade do produto foi ajustado e deve ser revisado com o grupo.
+
+A coleção `postman/delivery-microservices.postman_collection.json` ainda precisa ser atualizada para refletir as rotas atuais.

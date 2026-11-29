@@ -25,10 +25,12 @@ public class Pedido {
 
     private String enderecoEntrega;
 
+    @Builder.Default
     private Boolean pago = false;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
+    @Builder.Default
     private StatusPedido status = StatusPedido.PENDENTE;
 
     @Enumerated(EnumType.STRING)
@@ -37,12 +39,15 @@ public class Pedido {
     private LocalDateTime pagoEm;
 
     @Column(nullable = false)
+    @Builder.Default
     private BigDecimal valorTotal = BigDecimal.ZERO;
 
     @Column(nullable = false)
+    @Builder.Default
     private LocalDateTime criadoEm = LocalDateTime.now();
 
     @OneToMany(mappedBy = "pedido", cascade = CascadeType.ALL, orphanRemoval = true)
+    @Builder.Default
     private List<ItemPedido> itens = new ArrayList<>();
 
     public void adicionarItem(ItemPedido item) {
@@ -57,7 +62,7 @@ public class Pedido {
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
-    public void alterarSituacao(StatusPedido novaSituacao) {
+    public void avancarSituacao(StatusPedido novaSituacao) {
         if (novaSituacao == null) {
             throw new IllegalArgumentException("A nova situação é obrigatória.");
         }

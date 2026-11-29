@@ -5,6 +5,7 @@ public record ProdutoCard(
         String nome,
         String descricao,
         Double precoVenda,
-        String imagemUrl
+        String imagemUrl,
+        Boolean disponivel
 ) {
 }

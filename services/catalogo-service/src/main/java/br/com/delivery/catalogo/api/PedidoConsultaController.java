@@ -14,12 +14,11 @@ import java.util.List;
 import java.util.Map;
 
 @RestController
-@RequestMapping("/pedidos")
 @RequiredArgsConstructor
 public class PedidoConsultaController {
     private final PedidoConsultaService pedidoConsultaService;
 
-    @GetMapping("")
+    @GetMapping("/pedidos")
     public ResponseEntity<List<PedidoConsulta>> listar() {
 
         List<PedidoConsulta> pedidos =
@@ -28,7 +27,7 @@ public class PedidoConsultaController {
         return ResponseEntity.ok(pedidos);
     }
 
-    @GetMapping("/{id}")
+    @GetMapping("/pedidos/{id}")
     public ResponseEntity<PedidoConsulta> buscar(
             @PathVariable("id") Long id) throws DadosInvalidosException {
 
@@ -38,7 +37,7 @@ public class PedidoConsultaController {
         return ResponseEntity.ok(pedido);
     }
 
-    @GetMapping("/contagens")
+    @GetMapping("/pedidos/contagens")
     public ResponseEntity<Map<SituacaoPedido, Long>> contarPorSituacao() {
 
         Map<SituacaoPedido, Long> contagens =
@@ -47,7 +46,7 @@ public class PedidoConsultaController {
         return ResponseEntity.ok(contagens);
     }
 
-    @PutMapping("/internal/{id}")
+    @PutMapping("/internal/pedidos/{id}")
     public ResponseEntity<Void> atualizar(
             @PathVariable("id") Long id,
             @RequestBody PedidoConsultaDto dados)

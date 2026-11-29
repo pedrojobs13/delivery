@@ -133,7 +133,8 @@ public class ProdutoCatalogoService {
                 produto.getNome(),
                 produto.getDescricao(),
                 produto.getPrecoVenda(),
-                produto.getImagemUrl()
+                produto.getImagemUrl(),
+                produto.getDisponivel()
         );
     }
 }

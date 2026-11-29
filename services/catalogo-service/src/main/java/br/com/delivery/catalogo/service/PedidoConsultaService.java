@@ -48,14 +48,8 @@ public class PedidoConsultaService {
     @Transactional(rollbackFor = DadosInvalidosException.class)
     public void atualizar(Long id, PedidoConsultaDto dados) throws DadosInvalidosException {
         if (dados == null || id == null) {
-
             throw new DadosInvalidosException(
-                    "O ID da URL deve ser igual ao ID do pedido recebido"
-            );
-        }
-        if(!id.equals(buscar(id).getId())){
-            throw new DadosInvalidosException(
-                    "O ID da URL deve ser igual ao ID do pedido recebido"
+                    "O ID e os dados do pedido são obrigatórios."
             );
         }
         PedidoConsulta pedidoConsulta = toDomain(id, dados);
