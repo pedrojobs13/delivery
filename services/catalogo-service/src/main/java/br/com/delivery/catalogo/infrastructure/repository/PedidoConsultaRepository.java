@@ -9,6 +9,9 @@ import org.springframework.data.repository.query.Param;
 import java.util.List;
 
 public interface PedidoConsultaRepository extends JpaRepository<PedidoConsulta, Long> {
+    List<PedidoConsulta> findBySituacaoAndPago(SituacaoPedido situacao, Boolean pago);
+    List<PedidoConsulta> findBySituacao(SituacaoPedido situacao);
+    List<PedidoConsulta> findByPago(Boolean pago);
     @Query("""
         select distinct p
         from PedidoConsulta p

@@ -1,52 +1,90 @@
-# Delivery — Microserviços
+# Delivery - Microserviços
 
-Base inicial do trabalho da disciplina, desenvolvida com **Java 21**, **Spring Boot** e **Maven**.
+Projeto acadêmico de delivery feito com Java 21, Spring Boot e Maven.
 
-## Estrutura
+## Serviços
 
-```text
-services/
-  catalogo-service/  # Porta 8081 (SQLite encapsulado em services/catalogo-service/catalogo.db)
-  pedidos-service/   # Porta 8082 (SQLite encapsulado em services/pedidos-service/pedido.db)
-postman/
-  delivery-microservices.postman_collection.json
+- **Catálogo e Consultas** - porta 8081: produtos e consultas de pedidos.
+- **Pedidos** - porta 8082: criação, pagamento simulado, situação e cancelamento.
+- **Gateway** - porta 8080: encaminha as requisições para os serviços.
+
+Catálogo e Pedidos usam bancos SQLite separados. Pedidos consulta o Catálogo por HTTP.
+
+## Executar o projeto
+
+É necessário ter Java 21 e Maven instalados. Na raiz do projeto, confira as versões:
+
+```powershell
+java -version
+mvn -version
 ```
 
-Os serviços operam de forma desacoplada seguindo o padrão *Database per Service*. O `pedidos-service` consulta o `catalogo-service` via HTTP (`CatalogoFeignClient`).
+O Maven deve indicar Java 21. Abra três terminais na raiz do projeto e execute um comando em cada terminal:
 
-## Pré-requisitos
-
-- JDK 21
-- Maven 3.6.3 ou superior
-
-## Executar localmente
-
-Em um terminal, inicie o Catálogo:
-
-```bash
+```powershell
 mvn -pl services/catalogo-service spring-boot:run
 ```
 
-Em outro terminal, inicie Pedidos:
-
-```bash
+```powershell
 mvn -pl services/pedidos-service spring-boot:run
 ```
 
-> **Isolamento de Banco SQLite:** O plugin `spring-boot-maven-plugin` está configurado com `workingDirectory` no diretório de cada módulo. Dessa forma, mesmo iniciando a partir da raiz com `-pl`, o banco de dados SQLite de cada serviço é mantido estritamente encapsulado dentro do seu próprio diretório.
+```powershell
+mvn -pl services/api-gateway spring-boot:run
+```
 
-## Endpoints
+Aguarde cada serviço iniciar antes de fazer as requisições. Os arquivos `catalogo.db` e `pedido.db` são criados nas pastas dos respectivos serviços.
 
-### 1. Catálogo (`http://localhost:8081`)
+## Testar no Postman
 
-* `GET /catalogo/produtos/{id}`: Consulta dados de um produto no catálogo.
+Importe a coleção `postman/Delivery - Testes dos microserviços.postman_collection.json` pelo botão **Import**. A coleção contém requisições e verificações para os serviços. Confira suas variáveis e dados de produto antes de executar: a carga inicial mencionada nela deve ser confirmada no ambiente usado.
 
-### 2. Pedidos (`http://localhost:8082`)
+Para testar manualmente pelo Gateway:
 
-* `POST /pedidos/pre-validacoes`: Pré-valida disponibilidade do item no catálogo.
-* `POST /pedidos`: Cria um novo pedido com status inicial `PENDENTE` e `pago = false`.
-* `POST /pedidos/{id}/pagar`: Simula o pagamento do pedido (ex: `PIX`, `CARTAO_CREDITO`, `CARTAO_DEBITO`, `DINHEIRO`). Avança o status do pedido de `PENDENTE` para `CONFIRMADO` e define `pago = true` com timestamp `pagoEm`.
-* `GET /pedidos/{id}`: Consulta os detalhes do pedido por ID.
-* `GET /pedidos`: Lista pedidos com suporte a filtros opcionais por `status` e `pago` (ex: `/pedidos?status=CONFIRMADO&pago=true`).
+1. Use `GET http://localhost:8080/catalogo/produtos` para consultar os produtos.
+2. Escolha um produto disponível e anote seu ID e preço.
+3. Envie `POST http://localhost:8080/pedidos` com os dados do cliente e do item. O preço informado deve ser igual ao preço do Catálogo.
 
-A coleção completa para testes está disponível em `postman/delivery-microservices.postman_collection.json`.
+```json
+{
+  "clienteNome": "Cliente Teste",
+  "enderecoEntrega": "Rua Teste, 100",
+  "itens": [
+    {
+      "produtoId": 1,
+      "quantidade": 1,
+      "precoUnitario": 10.00
+    }
+  ]
+}
+```
+
+Substitua `produtoId` e `precoUnitario` pelos valores de um produto existente. Guarde o ID retornado para os próximos testes.
+
+## Rotas principais
+
+Os endereços abaixo usam o Gateway em `http://localhost:8080`:
+
+| Método | Caminho | Ação |
+| --- | --- | --- |
+| GET | `/catalogo/produtos` | Lista produtos disponíveis. |
+| GET | `/catalogo/produtos/{id}` | Busca um produto disponível. |
+| POST | `/pedidos` | Cria um pedido. |
+| GET | `/pedidos/{id}` | Busca a cópia do pedido em Consultas. |
+| POST | `/pedidos/{id}/pagar` | Simula o pagamento. |
+| PATCH | `/pedidos/{id}/situacao` ou `/pedidos/{id}/avancar-situacao` | Avança a situação informada. |
+| POST | `/pedidos/{id}/sincronizar` | Reenvia manualmente a cópia para Consultas. |
+| PATCH | `/pedidos/{id}/cancelar` | Cancela o pedido quando permitido. |
+| GET | `/pedidos/contagens` | Consulta a contagem por situação no Catálogo. |
+
+Para pagar, use `{"formaPagamento":"PIX"}`. Para avançar, use, por exemplo, `{"situacao":"EM_PREPARO"}` após o pagamento. O cancelamento não faz estorno real.
+
+O Gateway encaminha `GET /pedidos` e `GET /pedidos/{id}` para Consultas. A listagem aceita os filtros opcionais `status` e `pago`. Pedidos ainda mantém suas rotas de consulta direta na porta 8082.
+
+## Observações
+
+- Depois de salvar um pedido, o serviço de Pedidos tenta atualizar a cópia em Consultas. Se o envio falhar, o pedido permanece salvo e a falha aparece no log. É possível reenviar com `POST /pedidos/{id}/sincronizar` pelo Gateway; não há fila ou reenvio automático.
+- Bancos SQLite antigos podem manter restrições antigas de situações e pagamentos; defina uma atualização que preserve os dados antes de usá-los com os novos valores.
+- Os nomes de situação foram mantidos para compatibilidade e precisam ser alinhados com o grupo.
+- A rota interna `PUT /catalogo/produtos/internal`, acessada diretamente na porta 8081, substitui a lista de produtos do banco. Use somente com dados de teste preparados para isso.
+- A rota antiga `/pedidos/pre-validacoes` não está no controller atual.

@@ -4,13 +4,19 @@ import br.com.delivery.pedidos.api.dto.CriarItemPedidoRequest;
 import br.com.delivery.pedidos.api.dto.CriarPedidoRequest;
 import br.com.delivery.pedidos.api.dto.PedidoResponse;
 import br.com.delivery.pedidos.domain.*;
+import br.com.delivery.pedidos.api.dto.ItemPedidoResponse;
+import br.com.delivery.pedidos.infrastructure.gateway.ItemConsultaEnvio;
+import br.com.delivery.pedidos.infrastructure.gateway.PedidoConsultaEnvio;
+import br.com.delivery.pedidos.infrastructure.gateway.PedidoConsultaFeignClient;
 import br.com.delivery.pedidos.repository.PedidoRepository;
+import feign.FeignException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.ArrayList;
 import java.util.NoSuchElementException;
 
 @Service
@@ -20,6 +26,7 @@ public class PedidoService {
 
     private final PedidoRepository pedidoRepository;
     private final CatalogoGateway catalogoGateway;
+    private final PedidoConsultaFeignClient pedidoConsultaFeignClient;
 
     @Transactional
     public PedidoResponse criarPedido(CriarPedidoRequest request) {
@@ -65,6 +72,24 @@ public class PedidoService {
         Pedido pedido = pedidoRepository.findById(pedidoId)
                 .orElseThrow(() -> new NoSuchElementException("Pedido não encontrado com ID: " + pedidoId));
         return PedidoResponse.from(pedido);
+    }
+
+    @Transactional(readOnly = true)
+    public void sincronizar(Long pedidoId) {
+        PedidoResponse pedido = buscarPorId(pedidoId);
+        List<ItemConsultaEnvio> itens = new ArrayList<>();
+        for (ItemPedidoResponse item : pedido.itens()) {
+            itens.add(new ItemConsultaEnvio(item.produtoId(), item.nomeProduto(),
+                    item.quantidade(), item.precoUnitario(), item.subtotal()));
+        }
+        PedidoConsultaEnvio dados = new PedidoConsultaEnvio(
+                pedido.criadoEm(), null, pedido.clienteNome(), pedido.enderecoEntrega(),
+                pedido.status(), pedido.pago(), pedido.formaPagamento(), pedido.valorTotal(), itens);
+        try {
+            pedidoConsultaFeignClient.atualizarPedido(pedidoId, dados);
+        } catch (FeignException ex) {
+            throw new FalhaSincronizacaoException(ex);
+        }
     }
 
     @Transactional

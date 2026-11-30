@@ -6,8 +6,10 @@ import br.com.delivery.pedidos.api.dto.PedidoResponse;
 import br.com.delivery.pedidos.api.dto.SituacaoRequest;
 import br.com.delivery.pedidos.domain.StatusPedido;
 import br.com.delivery.pedidos.service.PedidoService;
+import br.com.delivery.pedidos.service.FalhaSincronizacaoException;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -17,6 +19,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/pedidos")
 @RequiredArgsConstructor
+@Slf4j
 public class PedidosController {
 
     private final PedidoService pedidoService;
@@ -25,6 +28,7 @@ public class PedidosController {
     @PostMapping
     public ResponseEntity<PedidoResponse> criarPedido(@Valid @RequestBody CriarPedidoRequest request) {
         PedidoResponse response = pedidoService.criarPedido(request);
+        sincronizarDepoisDeSalvar(response.id());
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
@@ -47,17 +51,36 @@ public class PedidosController {
             @Valid @RequestBody PagamentoRequest request
     ) {
         PedidoResponse response = pedidoService.simularPagamento(id, request.formaPagamento());
+        sincronizarDepoisDeSalvar(id);
         return ResponseEntity.ok(response);
     }
 
-    @PatchMapping("/{id}/situacao")
+    @PostMapping("/{id}/sincronizar")
+    public ResponseEntity<Void> sincronizar(@PathVariable Long id) {
+        pedidoService.sincronizar(id);
+        return ResponseEntity.noContent().build();
+    }
+
+    @PatchMapping({"/{id}/situacao", "/{id}/avancar-situacao"})
     public ResponseEntity<PedidoResponse> alterarSituacao(
             @PathVariable Long id, @Valid @RequestBody SituacaoRequest request) {
-        return ResponseEntity.ok(pedidoService.alterarSituacao(id, request.situacao()));
+        PedidoResponse response = pedidoService.alterarSituacao(id, request.situacao());
+        sincronizarDepoisDeSalvar(id);
+        return ResponseEntity.ok(response);
     }
 
     @PatchMapping("/{id}/cancelar")
     public ResponseEntity<PedidoResponse> cancelar(@PathVariable Long id) {
-        return ResponseEntity.ok(pedidoService.cancelar(id));
+        PedidoResponse response = pedidoService.cancelar(id);
+        sincronizarDepoisDeSalvar(id);
+        return ResponseEntity.ok(response);
+    }
+
+    private void sincronizarDepoisDeSalvar(Long id) {
+        try {
+            pedidoService.sincronizar(id);
+        } catch (FalhaSincronizacaoException ex) {
+            log.error("Falha ao sincronizar o pedido {}. Reenvie manualmente.", id, ex);
+        }
     }
 }

@@ -24,7 +24,16 @@ public class PedidoConsultaService {
 
     private final PedidoConsultaRepository pedidoConsultaRepository;
 
-    public List<PedidoConsulta> listar() {
+    public List<PedidoConsulta> listar(SituacaoPedido status, Boolean pago) {
+        if (status != null && pago != null) {
+            return pedidoConsultaRepository.findBySituacaoAndPago(status, pago);
+        }
+        if (status != null) {
+            return pedidoConsultaRepository.findBySituacao(status);
+        }
+        if (pago != null) {
+            return pedidoConsultaRepository.findByPago(pago);
+        }
         return pedidoConsultaRepository.findAll();
     }
 
@@ -49,11 +58,6 @@ public class PedidoConsultaService {
     public void atualizar(Long id, PedidoConsultaDto dados) throws DadosInvalidosException {
         if (dados == null || id == null) {
 
-            throw new DadosInvalidosException(
-                    "O ID da URL deve ser igual ao ID do pedido recebido"
-            );
-        }
-        if(!id.equals(buscar(id).getId())){
             throw new DadosInvalidosException(
                     "O ID da URL deve ser igual ao ID do pedido recebido"
             );
