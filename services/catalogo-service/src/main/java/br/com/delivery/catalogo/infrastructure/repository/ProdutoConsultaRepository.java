@@ -13,5 +13,5 @@ public interface ProdutoConsultaRepository extends JpaRepository<ProdutoConsulta
     List<ProdutoConsulta>
     findByDisponivelTrueAndNomeContainingIgnoreCase(String nome);
 
-    Optional<ProdutoConsulta> findById(Long id);
+    Optional<ProdutoConsulta> findByIdAndDisponivelTrue(Long id);
 }
