@@ -50,3 +50,45 @@ mvn -pl services/pedidos-service spring-boot:run
 * `GET /pedidos`: Lista pedidos com suporte a filtros opcionais por `status` e `pago` (ex: `/pedidos?status=CONFIRMADO&pago=true`).
 
 A coleção completa para testes está disponível em `postman/delivery-microservices.postman_collection.json`.
+
+## Sincronização entre os serviços
+
+Cada serviço tem o seu banco. O `pedidos-service` é o lado de escrita; o `catalogo-service` guarda uma **cópia** de cada pedido e do catálogo para as consultas. Um serviço nunca acessa o banco do outro.
+
+### Como a cópia chega
+
+1. Criar, pagar, mudar a situação ou cancelar um pedido publica o evento `PedidoAlteradoEvent`.
+2. Depois do **commit**, o `SincronizacaoPedidoListener` relê o pedido e envia `PUT /pedidos/internal/{id}` ao `catalogo-service` (Feign, `DadosConsultaFeignClient`). O envio roda em outra thread (`@Async`): a resposta ao cliente não espera o outro serviço.
+3. Se o `catalogo-service` estiver fora do ar, o pedido **continua salvo** e a falha vai para o log. A cópia é reenviada com:
+
+```bash
+curl -i -X POST localhost:8082/pedidos/{id}/sincronizar
+```
+
+| Resposta | Significado |
+|---|---|
+| `204` | Cópia enviada |
+| `404` | Pedido não existe |
+| `503` | Serviço de consulta indisponível; tente de novo depois |
+
+### Endereços
+
+| Serviço | Local | Variável |
+|---|---|---|
+| API Gateway (entrada pública) | `http://localhost:8080` | — |
+| catalogo-service (consulta) | `http://localhost:8081` | `CATALOGO_SERVICE_BASE_URL` (usada pelo pedidos-service) |
+| pedidos-service (escrita) | `http://localhost:8082` | — |
+
+As rotas `/internal` só existem entre os serviços: a gateway não as publica e responde `404`.
+
+O client da sincronização tem timeout de 2 s para conectar e 3 s para ler (`spring.cloud.openfeign.client.config.dadosConsulta.*`).
+
+### Testar
+
+Coleção: `postman/l6-sincronizacao.postman_collection.json`. A pasta **Sincronização** cobre o fluxo normal; a pasta **Falha e reenvio** mostra o pedido salvo com o `catalogo-service` parado e o reenvio depois que ele volta.
+
+Testes unitários:
+
+```bash
+mvn -pl services/pedidos-service test
+```

@@ -1,0 +1,330 @@
+{
+  "info": {
+    "name": "Delivery - L6 Sincronização",
+    "_postman_id": "3f0f7f5d-bf64-4859-8648-dcf25a7631d7",
+    "description": "Requisições da L6 (sincronização entre pedidos-service e catalogo-service). Para o L7 incorporar na coleção principal.\n\nOrdem: 1 → 2 → 3 → 4. Para o cenário de falha, siga a pasta 'Falha e reenvio'.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "pedidosUrl",
+      "value": "http://localhost:8082"
+    },
+    {
+      "key": "queryInternalUrl",
+      "value": "http://localhost:8081"
+    },
+    {
+      "key": "pedidoId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Sincronização",
+      "item": [
+        {
+          "name": "1. Carregar catálogo (receptor interno, direto no catalogo-service)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{queryInternalUrl}}/catalogo/produtos/internal",
+            "body": {
+              "mode": "raw",
+              "raw": "[\n  {\n    \"id\": 101,\n    \"nome\": \"X-salada\",\n    \"descricao\": \"Hambúrguer com salada\",\n    \"precoVenda\": 29.9,\n    \"imagemUrl\": null,\n    \"disponivel\": true\n  },\n  {\n    \"id\": 205,\n    \"nome\": \"Batata frita\",\n    \"descricao\": \"Porção média\",\n    \"precoVenda\": 15.0,\n    \"imagemUrl\": null,\n    \"disponivel\": true\n  }\n]",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Mesmo formato que o pedidos-service envia (ProdutoCopiaRequest). Rota interna: não passa pela gateway."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Catálogo aceito (204)\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2. Criar pedido (gateway)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/pedidos",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clienteNome\": \"Marlon\",\n  \"enderecoEntrega\": \"Rua A, 10\",\n  \"itens\": [\n    {\n      \"produtoId\": 101,\n      \"quantidade\": 2,\n      \"precoUnitario\": 29.9\n    },\n    {\n      \"produtoId\": 205,\n      \"quantidade\": 1,\n      \"precoUnitario\": 15.0\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Guarda o id em pedidoId. A cópia é enviada sozinha depois do commit."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Pedido criado (201)\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "const pedido = pm.response.json();",
+                  "pm.collectionVariables.set(\"pedidoId\", pedido.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "3. Conferir cópia no serviço de consulta",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{queryInternalUrl}}/pedidos/{{pedidoId}}",
+            "description": "Direto no catalogo-service porque hoje a gateway manda GET /pedidos/{id} para o pedidos-service."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Cópia existe (200)\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Cópia tem o mesmo id\", function () {",
+                  "    pm.expect(pm.response.json().id).to.eql(Number(pm.collectionVariables.get(\"pedidoId\")));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "4. Reenviar cópia (gateway)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/pedidos/{{pedidoId}}/sincronizar"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Reenvio aceito (204)\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "5. Reenviar pedido inexistente",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/pedidos/999999/sincronizar"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Pedido inexistente (404)\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "6. Rota interna não é publicada pela gateway",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": "{{baseUrl}}/pedidos/internal/1",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Gateway não expõe /internal (404)\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Falha e reenvio",
+      "description": "Antes do passo A, pare o catalogo-service (Ctrl + C).",
+      "item": [
+        {
+          "name": "A. Criar pedido com a consulta fora do ar",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{pedidosUrl}}/pedidos",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clienteNome\": \"Marlon\",\n  \"enderecoEntrega\": \"Rua A, 10\",\n  \"itens\": [\n    {\n      \"produtoId\": 101,\n      \"quantidade\": 2,\n      \"precoUnitario\": 29.9\n    },\n    {\n      \"produtoId\": 205,\n      \"quantidade\": 1,\n      \"precoUnitario\": 15.0\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Pedido salvo mesmo sem a consulta (201)\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.collectionVariables.set(\"pedidoId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "B. Pedido continua salvo no pedidos-service",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{pedidosUrl}}/pedidos/{{pedidoId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Pedido existe (200)\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "C. Reenviar com a consulta fora do ar",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{pedidosUrl}}/pedidos/{{pedidoId}}/sincronizar"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Consulta indisponível (503)\", function () {",
+                  "    pm.response.to.have.status(503);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "D. Suba o catalogo-service e reenvie",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{pedidosUrl}}/pedidos/{{pedidoId}}/sincronizar"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Reenvio aceito (204)\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "E. Cópia criada uma única vez",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{queryInternalUrl}}/pedidos/{{pedidoId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Cópia existe (200)\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
