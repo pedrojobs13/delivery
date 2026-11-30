@@ -20,10 +20,16 @@ public class CatalogoGatewayImpl implements CatalogoGateway {
     public ProdutoCatalogo buscarProduto(Long produtoId) {
         try {
             var response = feignClient.buscarProduto(produtoId);
+            if (response == null || !produtoId.equals(response.id()) || response.precoVenda() == null) {
+                throw new org.springframework.web.server.ResponseStatusException(
+                        org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE,
+                        "Resposta incompleta do catálogo para o produto " + produtoId
+                );
+            }
             return ProdutoCatalogo.builder()
                     .id(response.id())
                     .nome(response.nome())
-                    .disponivel(response.disponivel())
+                    .precoVenda(response.precoVenda())
                     .build();
         } catch (FeignException.NotFound e) {
             throw new NoSuchElementException(

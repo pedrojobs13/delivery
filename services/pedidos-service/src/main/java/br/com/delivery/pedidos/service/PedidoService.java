@@ -23,27 +23,17 @@ public class PedidoService {
 
     @Transactional
     public PedidoResponse criarPedido(CriarPedidoRequest request) {
-        Pedido pedido = Pedido.builder()
-                .clienteNome(request.clienteNome())
-                .enderecoEntrega(request.enderecoEntrega())
-                .status(StatusPedido.PENDENTE)
-                .pago(false)
-                .build();
+        Pedido pedido = new Pedido();
+        pedido.setClienteNome(request.clienteNome());
+        pedido.setEnderecoEntrega(request.enderecoEntrega());
 
         for (CriarItemPedidoRequest itemRequest : request.itens()) {
 
-            log.info("Produto encontrado no catálogo: " + itemRequest.produtoId());
             var produto = catalogoGateway.buscarProduto(itemRequest.produtoId());
-
-            if (produto == null) {
-                throw new NoSuchElementException(
-                        "Produto não encontrado: " + itemRequest.produtoId()
-                );
-            }
-
-            if (!produto.disponivel()) {
+            log.info("Produto encontrado no catálogo: {}", produto.id());
+            if (produto.precoVenda().compareTo(itemRequest.precoUnitario()) != 0) {
                 throw new IllegalArgumentException(
-                        "Produto indisponível: " + produto.nome()
+                        "Preço divergente para o produto " + produto.nome()
                 );
             }
 
@@ -51,7 +41,7 @@ public class PedidoService {
                     .produtoId(produto.id())
                     .nomeProduto(produto.nome())
                     .quantidade(itemRequest.quantidade())
-                    .precoUnitario(itemRequest.precoUnitario())
+                    .precoUnitario(produto.precoVenda())
                     .build();
             pedido.adicionarItem(item);
         }

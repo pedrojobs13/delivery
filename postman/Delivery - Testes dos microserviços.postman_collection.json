@@ -1,0 +1,1559 @@
+{
+  "info": {
+    "_postman_id": "a3157b8d-b3d9-4367-8aea-64fcd5d076fe",
+    "name": "Delivery | Testes dos microserviços",
+    "description": "## Preparação\nInicie Catálogo, Pedidos e o Gateway. As variáveis catalogoUrl e pedidosUrl apontam para http://localhost:8080.\nO Gateway precisa encaminhar as rotas /catalogo/produtos ao Catálogo e as rotas /pedidos desta coleção ao serviço de Pedidos, inclusive o GET com filtros.\n\nUse a carga inicial do Catálogo no perfil dev com 101 = X-salada (29,90), 102 = Batata frita e 103 = Suco natural (indisponível).\nA carga inicial roda com a tabela vazia. Se o banco de teste já tiver produtos, confira os dados e ajuste as variáveis.\nEscolha um idInexistente que esteja livre nos dois serviços.\n\n## Execução\nImporte o JSON e use Run (uma iteração). Rode as pastas na ordem indicada.\nA pasta 04 usa as rotas de situação e cancelamento que estão na branch develop (5215f00).\nUse o banco de testes. A execução cria e paga pedidos de exemplo.\nA coleção guarda os IDs que a API devolve. Para enviar manualmente, rode a criação antes de consultar ou pagar. Se faltar um ID, os passos dependentes são pulados e o motivo aparece no Postman Console.\n\n## URLs\ncatalogoPath usa /catalogo/produtos, conforme o controller da sua versão.\nPara testes locais de desenvolvimento antes do Gateway, use as portas 8081 em catalogoUrl e 8082 em pedidosUrl, se acessíveis.\nAs chamadas usam só rotas públicas. Os dados iniciais vêm do perfil dev.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "37572879",
+    "_collection_link": "https://go.postman.co/collection/37572879-a3157b8d-b3d9-4367-8aea-64fcd5d076fe?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "01 · Catálogo",
+      "item": [
+        {
+          "name": "01 · Listar produtos disponíveis",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "if (pm.response.code === 200) {",
+                  "    const dados = pm.response.json();",
+                  "",
+                  "    pm.test(\"O catálogo lista o produto de teste e omite o indisponível\", function () {",
+                  "    pm.expect(dados).to.be.an(\"array\");",
+                  "        const ids = dados.map((produto) => produto.id);",
+                  "        pm.expect(ids).to.include(Number(pm.variables.get(\"produtoId\")));",
+                  "        pm.expect(ids).not.to.include(Number(pm.variables.get(\"produtoIndisponivelId\")));",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{catalogoUrl}}{{catalogoPath}}",
+              "host": [
+                "{{catalogoUrl}}{{catalogoPath}}"
+              ]
+            },
+            "description": "Se a API responder 200 com [], confira se o catálogo recebeu a carga do perfil dev."
+          },
+          "response": []
+        },
+        {
+          "name": "02 · Buscar produtos pelo nome",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "if (pm.response.code === 200) {",
+                  "    const dados = pm.response.json();",
+                  "",
+                  "    pm.test(\"Filtro por parte do nome\", function () {",
+                  "    pm.expect(dados).to.be.an(\"array\").that.is.not.empty;",
+                  "        const termo = String(pm.variables.get(\"buscaProduto\")).toLowerCase();",
+                  "        pm.expect(dados.every((produto) => produto.nome.toLowerCase().includes(termo))).to.eql(true);",
+                  "        pm.expect(dados.some((produto) => produto.id === Number(pm.variables.get(\"produtoId\")))).to.eql(true);",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{catalogoUrl}}{{catalogoPath}}?busca={{buscaProduto}}",
+              "host": [
+                "{{catalogoUrl}}{{catalogoPath}}"
+              ],
+              "query": [
+                {
+                  "key": "busca",
+                  "value": "{{buscaProduto}}"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "03 · Consultar produto disponível",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "if (pm.response.code === 200) {",
+                  "    const dados = pm.response.json();",
+                  "",
+                  "    pm.test(\"ID, nome e preço correspondem à carga de teste\", function () {",
+                  "    pm.expect(dados.id).to.eql(Number(pm.variables.get(\"produtoId\")));",
+                  "        pm.expect(dados.nome).to.eql(pm.variables.get(\"produtoNome\"));",
+                  "        pm.expect(dados.precoVenda).to.be.closeTo(Number(pm.variables.get(\"produtoPreco\")), 0.001);",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{catalogoUrl}}{{catalogoPath}}/{{produtoId}}",
+              "host": [
+                "{{catalogoUrl}}{{catalogoPath}}"
+              ],
+              "path": [
+                "{{produtoId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "05 · Consultar produto inexistente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "if (pm.response.code === 404) {",
+                  "    const dados = pm.response.json();",
+                  "",
+                  "    pm.test(\"Catálogo informa que o produto está ausente\", function () {",
+                  "    pm.expect(dados.mensagem).to.be.a(\"string\").and.not.empty;",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{catalogoUrl}}{{catalogoPath}}/{{idInexistente}}",
+              "host": [
+                "{{catalogoUrl}}{{catalogoPath}}"
+              ],
+              "path": [
+                "{{idInexistente}}"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "02 · Pedidos",
+      "item": [
+        {
+          "name": "07 · Criar pedido",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"pedidoId\", \"\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "if (pm.response.code === 201) {",
+                  "    const dados = pm.response.json();",
+                  "",
+                  "    if (dados && /^[1-9][0-9]*$/.test(String(dados.id))) {",
+                  "        pm.collectionVariables.set(\"pedidoId\", String(dados.id));",
+                  "    }",
+                  "",
+                  "    pm.test(\"Pedido criado pendente, com os itens e total corretos\", function () {",
+                  "    pm.expect(dados.id).to.be.a(\"number\").above(0);",
+                  "        pm.expect(dados.status).to.eql(\"PENDENTE\");",
+                  "        pm.expect(dados.pago).to.eql(false);",
+                  "        pm.expect(dados.itens).to.have.lengthOf(1);",
+                  "        pm.expect(dados.itens[0].produtoId).to.eql(Number(pm.variables.get(\"produtoId\")));",
+                  "        pm.expect(dados.itens[0].quantidade).to.eql(2);",
+                  "        const subtotal = Number(pm.variables.get(\"produtoPreco\")) * 2;",
+                  "        pm.expect(dados.itens[0].subtotal).to.be.closeTo(subtotal, 0.001);",
+                  "        pm.expect(dados.valorTotal).to.be.closeTo(subtotal, 0.001);",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clienteNome\": \"Cliente de teste\",\n  \"enderecoEntrega\": \"Rua das Flores, 100\",\n  \"itens\": [\n    {\n      \"produtoId\": {{produtoId}},\n      \"quantidade\": 2,\n      \"precoUnitario\": {{produtoPreco}}\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{pedidosUrl}}/pedidos",
+              "host": [
+                "{{pedidosUrl}}"
+              ],
+              "path": [
+                "pedidos"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "08 · Consultar pedido pendente",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const id = pm.collectionVariables.get(\"pedidoId\");",
+                  "if (!/^[1-9][0-9]*$/.test(String(id))) {",
+                  "    console.warn(\"Pedido ainda sem ID. Execute a criação correspondente.\");",
+                  "    pm.execution.skipRequest();",
+                  "} else {",
+                  "    pm.variables.set(\"pedidoId\", id);",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "if (pm.response.code === 200) {",
+                  "    const dados = pm.response.json();",
+                  "",
+                  "    pm.test(\"A consulta confirma o pedido pendente\", function () {",
+                  "    pm.expect(String(dados.id)).to.eql(pm.collectionVariables.get(\"pedidoId\"));",
+                  "        pm.expect(dados.status).to.eql(\"PENDENTE\");",
+                  "        pm.expect(dados.pago).to.eql(false);",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{pedidosUrl}}/pedidos/{{pedidoId}}",
+              "host": [
+                "{{pedidosUrl}}"
+              ],
+              "path": [
+                "pedidos",
+                "{{pedidoId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "09 · Pagar com PIX",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const id = pm.collectionVariables.get(\"pedidoId\");",
+                  "if (!/^[1-9][0-9]*$/.test(String(id))) {",
+                  "    console.warn(\"Pedido ainda sem ID. Execute a criação correspondente.\");",
+                  "    pm.execution.skipRequest();",
+                  "} else {",
+                  "    pm.variables.set(\"pedidoId\", id);",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "if (pm.response.code === 200) {",
+                  "    const dados = pm.response.json();",
+                  "",
+                  "    pm.test(\"Pagamento confirmado e data preenchida\", function () {",
+                  "    pm.expect(String(dados.id)).to.eql(pm.collectionVariables.get(\"pedidoId\"));",
+                  "        pm.expect(dados.status).to.eql(\"CONFIRMADO\");",
+                  "        pm.expect(dados.pago).to.eql(true);",
+                  "",
+                  "            pm.expect(dados.formaPagamento).to.eql(\"PIX\");",
+                  "            pm.expect(dados.pagoEm).to.be.a(\"string\").and.not.empty;",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"formaPagamento\": \"PIX\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{pedidosUrl}}/pedidos/{{pedidoId}}/pagar",
+              "host": [
+                "{{pedidosUrl}}"
+              ],
+              "path": [
+                "pedidos",
+                "{{pedidoId}}",
+                "pagar"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "10 · Consultar pagamento salvo",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const id = pm.collectionVariables.get(\"pedidoId\");",
+                  "if (!/^[1-9][0-9]*$/.test(String(id))) {",
+                  "    console.warn(\"Pedido ainda sem ID. Execute a criação correspondente.\");",
+                  "    pm.execution.skipRequest();",
+                  "} else {",
+                  "    pm.variables.set(\"pedidoId\", id);",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "if (pm.response.code === 200) {",
+                  "    const dados = pm.response.json();",
+                  "",
+                  "    pm.test(\"A consulta confirma a gravação do pagamento e do total\", function () {",
+                  "    pm.expect(String(dados.id)).to.eql(pm.collectionVariables.get(\"pedidoId\"));",
+                  "        pm.expect(dados.status).to.eql(\"CONFIRMADO\");",
+                  "        pm.expect(dados.pago).to.eql(true);",
+                  "",
+                  "            pm.expect(dados.formaPagamento).to.eql(\"PIX\");",
+                  "            pm.expect(dados.valorTotal).to.be.closeTo(Number(pm.variables.get(\"produtoPreco\")) * 2, 0.001);",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{pedidosUrl}}/pedidos/{{pedidoId}}",
+              "host": [
+                "{{pedidosUrl}}"
+              ],
+              "path": [
+                "pedidos",
+                "{{pedidoId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "11 · Listar todos os pedidos",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const id = pm.collectionVariables.get(\"pedidoId\");",
+                  "if (!/^[1-9][0-9]*$/.test(String(id))) {",
+                  "    console.warn(\"Pedido ainda sem ID. Execute a criação correspondente.\");",
+                  "    pm.execution.skipRequest();",
+                  "} else {",
+                  "    pm.variables.set(\"pedidoId\", id);",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "if (pm.response.code === 200) {",
+                  "    const dados = pm.response.json();",
+                  "",
+                  "    pm.test(\"O pedido criado está na lista\", function () {",
+                  "    pm.expect(dados).to.be.an(\"array\");",
+                  "        const id = pm.collectionVariables.get(\"pedidoId\");",
+                  "        pm.expect(dados.some((item) => String(item.id) === id)).to.eql(true);",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{pedidosUrl}}/pedidos",
+              "host": [
+                "{{pedidosUrl}}"
+              ],
+              "path": [
+                "pedidos"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "12 · Listar pedidos confirmados e pagos",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const id = pm.collectionVariables.get(\"pedidoId\");",
+                  "if (!/^[1-9][0-9]*$/.test(String(id))) {",
+                  "    console.warn(\"Pedido ainda sem ID. Execute a criação correspondente.\");",
+                  "    pm.execution.skipRequest();",
+                  "} else {",
+                  "    pm.variables.set(\"pedidoId\", id);",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "if (pm.response.code === 200) {",
+                  "    const dados = pm.response.json();",
+                  "",
+                  "    pm.test(\"A lista inclui o pedido pago e respeita os dois filtros\", function () {",
+                  "    pm.expect(dados).to.be.an(\"array\");",
+                  "        const id = pm.collectionVariables.get(\"pedidoId\");",
+                  "        pm.expect(dados.some((item) => String(item.id) === id)).to.eql(true);",
+                  "        pm.expect(dados.every((item) => item.status === \"CONFIRMADO\" && item.pago === true)).to.eql(true);",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{pedidosUrl}}/pedidos?status=CONFIRMADO&pago=true",
+              "host": [
+                "{{pedidosUrl}}"
+              ],
+              "path": [
+                "pedidos"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "CONFIRMADO"
+                },
+                {
+                  "key": "pago",
+                  "value": "true"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "13 · Listar pedidos pendentes e não pagos",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const id = pm.collectionVariables.get(\"pedidoId\");",
+                  "if (!/^[1-9][0-9]*$/.test(String(id))) {",
+                  "    console.warn(\"Pedido ainda sem ID. Execute a criação correspondente.\");",
+                  "    pm.execution.skipRequest();",
+                  "} else {",
+                  "    pm.variables.set(\"pedidoId\", id);",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "if (pm.response.code === 200) {",
+                  "    const dados = pm.response.json();",
+                  "",
+                  "    pm.test(\"O filtro de pendentes exclui o pedido pago\", function () {",
+                  "    pm.expect(dados).to.be.an(\"array\");",
+                  "        const id = pm.collectionVariables.get(\"pedidoId\");",
+                  "        pm.expect(dados.some((item) => String(item.id) === id)).to.eql(false);",
+                  "        pm.expect(dados.every((item) => item.status === \"PENDENTE\" && item.pago === false)).to.eql(true);",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{pedidosUrl}}/pedidos?status=PENDENTE&pago=false",
+              "host": [
+                "{{pedidosUrl}}"
+              ],
+              "path": [
+                "pedidos"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "PENDENTE"
+                },
+                {
+                  "key": "pago",
+                  "value": "false"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "03 · Respostas de erro",
+      "item": [
+        {
+          "name": "15 · Criar pedido sem itens",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "if (pm.response.code === 400) {",
+                  "    const dados = pm.response.json();",
+                  "",
+                  "    pm.test(\"API rejeita a lista vazia\", function () {",
+                  "    pm.expect(dados.erro).to.be.a(\"string\").and.not.empty;",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"clienteNome\": \"Cliente de teste\", \"enderecoEntrega\": \"Rua das Flores, 100\", \"itens\": []}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{pedidosUrl}}/pedidos",
+              "host": [
+                "{{pedidosUrl}}"
+              ],
+              "path": [
+                "pedidos"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "16 · Criar pedido com quantidade zero",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "if (pm.response.code === 400) {",
+                  "    const dados = pm.response.json();",
+                  "",
+                  "    pm.test(\"API rejeita a quantidade inválida\", function () {",
+                  "    pm.expect(dados.erro).to.be.a(\"string\").and.not.empty;",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clienteNome\": \"Cliente de teste\",\n  \"enderecoEntrega\": \"Rua das Flores, 100\",\n  \"itens\": [\n    {\n      \"produtoId\": {{produtoId}},\n      \"quantidade\": 0,\n      \"precoUnitario\": {{produtoPreco}}\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{pedidosUrl}}/pedidos",
+              "host": [
+                "{{pedidosUrl}}"
+              ],
+              "path": [
+                "pedidos"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "17 · Consultar pedido inexistente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "if (pm.response.code === 404) {",
+                  "    const dados = pm.response.json();",
+                  "",
+                  "    pm.test(\"Pedidos informa que o ID está ausente\", function () {",
+                  "    pm.expect(dados.erro).to.be.a(\"string\").and.not.empty;",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{pedidosUrl}}/pedidos/{{idInexistente}}",
+              "host": [
+                "{{pedidosUrl}}"
+              ],
+              "path": [
+                "pedidos",
+                "{{idInexistente}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "18 · Repetir pagamento do mesmo pedido",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const id = pm.collectionVariables.get(\"pedidoId\");",
+                  "if (!/^[1-9][0-9]*$/.test(String(id))) {",
+                  "    console.warn(\"Pedido ainda sem ID. Execute a criação correspondente.\");",
+                  "    pm.execution.skipRequest();",
+                  "} else {",
+                  "    pm.variables.set(\"pedidoId\", id);",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "if (pm.response.code === 400) {",
+                  "    const dados = pm.response.json();",
+                  "",
+                  "    pm.test(\"API rejeita o segundo pagamento\", function () {",
+                  "    pm.expect(dados.erro).to.be.a(\"string\").and.not.empty;",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"formaPagamento\": \"PIX\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{pedidosUrl}}/pedidos/{{pedidoId}}/pagar",
+              "host": [
+                "{{pedidosUrl}}"
+              ],
+              "path": [
+                "pedidos",
+                "{{pedidoId}}",
+                "pagar"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "04 · Andamento e cancelamento (develop)",
+      "item": [
+        {
+          "name": "19 · Tentar pular direto para entregue",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const id = pm.collectionVariables.get(\"pedidoId\");",
+                  "if (!/^[1-9][0-9]*$/.test(String(id))) {",
+                  "    console.warn(\"Pedido ainda sem ID. Execute a criação correspondente.\");",
+                  "    pm.execution.skipRequest();",
+                  "} else {",
+                  "    pm.variables.set(\"pedidoId\", id);",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "if (pm.response.code === 400) {",
+                  "    const dados = pm.response.json();",
+                  "",
+                  "    pm.test(\"API recusa pular uma etapa\", function () {",
+                  "    pm.expect(dados.erro).to.be.a(\"string\").and.not.empty;",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"situacao\": \"ENTREGUE\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{pedidosUrl}}/pedidos/{{pedidoId}}/situacao",
+              "host": [
+                "{{pedidosUrl}}"
+              ],
+              "path": [
+                "pedidos",
+                "{{pedidoId}}",
+                "situacao"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "20 · Iniciar o preparo",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const id = pm.collectionVariables.get(\"pedidoId\");",
+                  "if (!/^[1-9][0-9]*$/.test(String(id))) {",
+                  "    console.warn(\"Pedido ainda sem ID. Execute a criação correspondente.\");",
+                  "    pm.execution.skipRequest();",
+                  "} else {",
+                  "    pm.variables.set(\"pedidoId\", id);",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "if (pm.response.code === 200) {",
+                  "    const dados = pm.response.json();",
+                  "",
+                  "    pm.test(\"Pedido avançou para EM_PREPARO\", function () {",
+                  "    pm.expect(String(dados.id)).to.eql(pm.collectionVariables.get(\"pedidoId\"));",
+                  "        pm.expect(dados.status).to.eql(\"EM_PREPARO\");",
+                  "        pm.expect(dados.pago).to.eql(true);",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"situacao\": \"EM_PREPARO\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{pedidosUrl}}/pedidos/{{pedidoId}}/situacao",
+              "host": [
+                "{{pedidosUrl}}"
+              ],
+              "path": [
+                "pedidos",
+                "{{pedidoId}}",
+                "situacao"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "21 · Sair para entrega",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const id = pm.collectionVariables.get(\"pedidoId\");",
+                  "if (!/^[1-9][0-9]*$/.test(String(id))) {",
+                  "    console.warn(\"Pedido ainda sem ID. Execute a criação correspondente.\");",
+                  "    pm.execution.skipRequest();",
+                  "} else {",
+                  "    pm.variables.set(\"pedidoId\", id);",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "if (pm.response.code === 200) {",
+                  "    const dados = pm.response.json();",
+                  "",
+                  "    pm.test(\"Pedido avançou para SAIU_PARA_ENTREGA\", function () {",
+                  "    pm.expect(String(dados.id)).to.eql(pm.collectionVariables.get(\"pedidoId\"));",
+                  "        pm.expect(dados.status).to.eql(\"SAIU_PARA_ENTREGA\");",
+                  "        pm.expect(dados.pago).to.eql(true);",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"situacao\": \"SAIU_PARA_ENTREGA\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{pedidosUrl}}/pedidos/{{pedidoId}}/situacao",
+              "host": [
+                "{{pedidosUrl}}"
+              ],
+              "path": [
+                "pedidos",
+                "{{pedidoId}}",
+                "situacao"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "22 · Confirmar a entrega",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const id = pm.collectionVariables.get(\"pedidoId\");",
+                  "if (!/^[1-9][0-9]*$/.test(String(id))) {",
+                  "    console.warn(\"Pedido ainda sem ID. Execute a criação correspondente.\");",
+                  "    pm.execution.skipRequest();",
+                  "} else {",
+                  "    pm.variables.set(\"pedidoId\", id);",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "if (pm.response.code === 200) {",
+                  "    const dados = pm.response.json();",
+                  "",
+                  "    pm.test(\"Pedido avançou para ENTREGUE\", function () {",
+                  "    pm.expect(String(dados.id)).to.eql(pm.collectionVariables.get(\"pedidoId\"));",
+                  "        pm.expect(dados.status).to.eql(\"ENTREGUE\");",
+                  "        pm.expect(dados.pago).to.eql(true);",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"situacao\": \"ENTREGUE\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{pedidosUrl}}/pedidos/{{pedidoId}}/situacao",
+              "host": [
+                "{{pedidosUrl}}"
+              ],
+              "path": [
+                "pedidos",
+                "{{pedidoId}}",
+                "situacao"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "23 · Tentar cancelar pedido entregue",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const id = pm.collectionVariables.get(\"pedidoId\");",
+                  "if (!/^[1-9][0-9]*$/.test(String(id))) {",
+                  "    console.warn(\"Pedido ainda sem ID. Execute a criação correspondente.\");",
+                  "    pm.execution.skipRequest();",
+                  "} else {",
+                  "    pm.variables.set(\"pedidoId\", id);",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "if (pm.response.code === 400) {",
+                  "    const dados = pm.response.json();",
+                  "",
+                  "    pm.test(\"API recusa cancelar um pedido entregue\", function () {",
+                  "    pm.expect(dados.erro).to.be.a(\"string\").and.not.empty;",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{pedidosUrl}}/pedidos/{{pedidoId}}/cancelar",
+              "host": [
+                "{{pedidosUrl}}"
+              ],
+              "path": [
+                "pedidos",
+                "{{pedidoId}}",
+                "cancelar"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "24 · Consultar pedido entregue",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const id = pm.collectionVariables.get(\"pedidoId\");",
+                  "if (!/^[1-9][0-9]*$/.test(String(id))) {",
+                  "    console.warn(\"Pedido ainda sem ID. Execute a criação correspondente.\");",
+                  "    pm.execution.skipRequest();",
+                  "} else {",
+                  "    pm.variables.set(\"pedidoId\", id);",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "if (pm.response.code === 200) {",
+                  "    const dados = pm.response.json();",
+                  "",
+                  "    pm.test(\"O pedido permanece entregue\", function () {",
+                  "    pm.expect(String(dados.id)).to.eql(pm.collectionVariables.get(\"pedidoId\"));",
+                  "        pm.expect(dados.status).to.eql(\"ENTREGUE\");",
+                  "        pm.expect(dados.pago).to.eql(true);",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{pedidosUrl}}/pedidos/{{pedidoId}}",
+              "host": [
+                "{{pedidosUrl}}"
+              ],
+              "path": [
+                "pedidos",
+                "{{pedidoId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "25 · Criar outro pedido para cancelar",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"pedidoCancelarId\", \"\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "if (pm.response.code === 201) {",
+                  "    const dados = pm.response.json();",
+                  "",
+                  "    if (dados && /^[1-9][0-9]*$/.test(String(dados.id))) {",
+                  "        pm.collectionVariables.set(\"pedidoCancelarId\", String(dados.id));",
+                  "    }",
+                  "",
+                  "    pm.test(\"Um novo pedido pendente foi criado para o cancelamento\", function () {",
+                  "    pm.expect(dados.id).to.be.a(\"number\").above(0);",
+                  "        pm.expect(dados.status).to.eql(\"PENDENTE\");",
+                  "        pm.expect(dados.pago).to.eql(false);",
+                  "        pm.expect(dados.itens).to.have.lengthOf(1);",
+                  "        pm.expect(dados.itens[0].produtoId).to.eql(Number(pm.variables.get(\"produtoId\")));",
+                  "        pm.expect(dados.itens[0].quantidade).to.eql(2);",
+                  "        const subtotal = Number(pm.variables.get(\"produtoPreco\")) * 2;",
+                  "        pm.expect(dados.itens[0].subtotal).to.be.closeTo(subtotal, 0.001);",
+                  "        pm.expect(dados.valorTotal).to.be.closeTo(subtotal, 0.001);",
+                  "",
+                  "                pm.expect(String(dados.id)).not.to.eql(pm.collectionVariables.get(\"pedidoId\"));",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clienteNome\": \"Cliente de teste - cancelamento\",\n  \"enderecoEntrega\": \"Rua das Flores, 100\",\n  \"itens\": [\n    {\n      \"produtoId\": {{produtoId}},\n      \"quantidade\": 2,\n      \"precoUnitario\": {{produtoPreco}}\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{pedidosUrl}}/pedidos",
+              "host": [
+                "{{pedidosUrl}}"
+              ],
+              "path": [
+                "pedidos"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "26 · Cancelar pedido pendente",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const id = pm.collectionVariables.get(\"pedidoCancelarId\");",
+                  "if (!/^[1-9][0-9]*$/.test(String(id))) {",
+                  "    console.warn(\"Pedido ainda sem ID. Execute a criação correspondente.\");",
+                  "    pm.execution.skipRequest();",
+                  "} else {",
+                  "    pm.variables.set(\"pedidoCancelarId\", id);",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "if (pm.response.code === 200) {",
+                  "    const dados = pm.response.json();",
+                  "",
+                  "    pm.test(\"O segundo pedido foi cancelado\", function () {",
+                  "    pm.expect(String(dados.id)).to.eql(pm.collectionVariables.get(\"pedidoCancelarId\"));",
+                  "        pm.expect(dados.status).to.eql(\"CANCELADO\");",
+                  "        pm.expect(dados.pago).to.eql(false);",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{pedidosUrl}}/pedidos/{{pedidoCancelarId}}/cancelar",
+              "host": [
+                "{{pedidosUrl}}"
+              ],
+              "path": [
+                "pedidos",
+                "{{pedidoCancelarId}}",
+                "cancelar"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "27 · Tentar pagar pedido cancelado",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const id = pm.collectionVariables.get(\"pedidoCancelarId\");",
+                  "if (!/^[1-9][0-9]*$/.test(String(id))) {",
+                  "    console.warn(\"Pedido ainda sem ID. Execute a criação correspondente.\");",
+                  "    pm.execution.skipRequest();",
+                  "} else {",
+                  "    pm.variables.set(\"pedidoCancelarId\", id);",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "if (pm.response.code === 400) {",
+                  "    const dados = pm.response.json();",
+                  "",
+                  "    pm.test(\"API recusa pagar um pedido cancelado\", function () {",
+                  "    pm.expect(dados.erro).to.be.a(\"string\").and.not.empty;",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"formaPagamento\": \"PIX\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{pedidosUrl}}/pedidos/{{pedidoCancelarId}}/pagar",
+              "host": [
+                "{{pedidosUrl}}"
+              ],
+              "path": [
+                "pedidos",
+                "{{pedidoCancelarId}}",
+                "pagar"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "28 · Consultar pedido cancelado",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const id = pm.collectionVariables.get(\"pedidoCancelarId\");",
+                  "if (!/^[1-9][0-9]*$/.test(String(id))) {",
+                  "    console.warn(\"Pedido ainda sem ID. Execute a criação correspondente.\");",
+                  "    pm.execution.skipRequest();",
+                  "} else {",
+                  "    pm.variables.set(\"pedidoCancelarId\", id);",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "if (pm.response.code === 200) {",
+                  "    const dados = pm.response.json();",
+                  "",
+                  "    pm.test(\"O pedido permanece cancelado e não pago\", function () {",
+                  "    pm.expect(String(dados.id)).to.eql(pm.collectionVariables.get(\"pedidoCancelarId\"));",
+                  "        pm.expect(dados.status).to.eql(\"CANCELADO\");",
+                  "        pm.expect(dados.pago).to.eql(false);",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{pedidosUrl}}/pedidos/{{pedidoCancelarId}}",
+              "host": [
+                "{{pedidosUrl}}"
+              ],
+              "path": [
+                "pedidos",
+                "{{pedidoCancelarId}}"
+              ]
+            }
+          },
+          "response": []
+        }
+      ],
+      "description": "Execute depois das pastas anteriores em uma versão que tenha PATCH /pedidos/{id}/situacao e PATCH /pedidos/{id}/cancelar. O cancelamento usa um pedido separado."
+    },
+    {
+      "name": "05 - Adicionar produtos",
+      "item": [
+        {
+          "name": "Criação inicial",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "[\r\n  {\r\n    \"id\": 101,\r\n    \"nome\": \"X-salada\",\r\n    \"descricao\": \"Hambúrguer com salada\",\r\n    \"precoVenda\": 29.90,\r\n    \"disponivel\": true\r\n  },\r\n  {\r\n    \"id\": 102,\r\n    \"nome\": \"Batata frita\",\r\n    \"descricao\": \"Porção pequena\",\r\n    \"precoVenda\": 15.00,\r\n    \"disponivel\": true\r\n  },\r\n  {\r\n    \"id\": 103,\r\n    \"nome\": \"Suco natural\",\r\n    \"descricao\": \"Suco de laranja\",\r\n    \"precoVenda\": 8.00,\r\n    \"disponivel\": false\r\n  }\r\n]",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{catalogoUrl}}/catalogo/produtos/internal",
+              "host": [
+                "{{catalogoUrl}}"
+              ],
+              "path": [
+                "catalogo",
+                "produtos",
+                "internal"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "catalogoUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "pedidosUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "catalogoPath",
+      "value": "/catalogo/produtos"
+    },
+    {
+      "key": "produtoId",
+      "value": "101"
+    },
+    {
+      "key": "produtoNome",
+      "value": "X-salada"
+    },
+    {
+      "key": "produtoPreco",
+      "value": "29.90"
+    },
+    {
+      "key": "buscaProduto",
+      "value": "SALADA"
+    },
+    {
+      "key": "produtoIndisponivelId",
+      "value": "103"
+    },
+    {
+      "key": "idInexistente",
+      "value": "999999"
+    },
+    {
+      "key": "pedidoId",
+      "value": ""
+    },
+    {
+      "key": "pedidoCancelarId",
+      "value": ""
+    }
+  ]
+}
