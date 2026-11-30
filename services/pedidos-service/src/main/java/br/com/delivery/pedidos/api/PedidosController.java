@@ -50,7 +50,13 @@ public class PedidosController {
         return ResponseEntity.ok(response);
     }
 
-    @PatchMapping("/{id}/situacao")
+    @PostMapping("/{id}/sincronizar")
+    public ResponseEntity<Void> sincronizar(@PathVariable Long id) {
+        pedidoService.sincronizar(id);
+        return ResponseEntity.noContent().build();
+    }
+
+    @PatchMapping({"/{id}/situacao", "/{id}/avancar-situacao"})
     public ResponseEntity<PedidoResponse> alterarSituacao(
             @PathVariable Long id, @Valid @RequestBody SituacaoRequest request) {
         return ResponseEntity.ok(pedidoService.alterarSituacao(id, request.situacao()));

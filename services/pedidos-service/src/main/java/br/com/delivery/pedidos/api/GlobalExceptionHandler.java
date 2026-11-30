@@ -1,6 +1,7 @@
 package br.com.delivery.pedidos.api;
 
 import feign.FeignException;
+import br.com.delivery.pedidos.service.FalhaSincronizacaoException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -12,6 +13,15 @@ import java.util.NoSuchElementException;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+
+    @ExceptionHandler(FalhaSincronizacaoException.class)
+    public ResponseEntity<Map<String, String>> tratarFalhaSincronizacao(FalhaSincronizacaoException ex) {
+        FeignException causa = (FeignException) ex.getCause();
+        if (causa.status() < 0 || causa.status() >= 500) {
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(Map.of("erro", ex.getMessage()));
+        }
+        return ResponseEntity.status(HttpStatus.BAD_GATEWAY).body(Map.of("erro", ex.getMessage()));
+    }
 
     @ExceptionHandler(NoSuchElementException.class)
     public ResponseEntity<Map<String, String>> handleNotFound(
