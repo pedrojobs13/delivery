@@ -27,6 +27,7 @@ public class ItemPedido {
     @Column(nullable = false)
     private Integer quantidade;
 
+    @Builder.Default
     @Column(nullable = false)
     private BigDecimal precoUnitario = BigDecimal.ZERO;
 

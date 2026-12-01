@@ -25,8 +25,10 @@ public class Pedido {
 
     private String enderecoEntrega;
 
+    @Builder.Default
     private Boolean pago = false;
 
+    @Builder.Default
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private StatusPedido status = StatusPedido.PENDENTE;
@@ -36,12 +38,15 @@ public class Pedido {
 
     private LocalDateTime pagoEm;
 
+    @Builder.Default
     @Column(nullable = false)
     private BigDecimal valorTotal = BigDecimal.ZERO;
 
+    @Builder.Default
     @Column(nullable = false)
     private LocalDateTime criadoEm = LocalDateTime.now();
 
+    @Builder.Default
     @OneToMany(mappedBy = "pedido", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<ItemPedido> itens = new ArrayList<>();
 
