@@ -1,0 +1,1583 @@
+{
+  "info": {
+    "_postman_id": "25f29b6e-b675-4319-b7b5-e9ad1cb491fd",
+    "name": "Delivery",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "57789657",
+    "_collection_link": "https://go.postman.co/collection/57789657-25f29b6e-b675-4319-b7b5-e9ad1cb491fd?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "Preparação",
+      "item": [
+        {
+          "name": "Carregar o catálogo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204 No Content\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "[\r\n    {\r\n        \"id\": 101,\r\n        \"nome\": \"X-salada\",\r\n        \"descricao\": \"Pão, hambúrguer, queijo e salada\",\r\n        \"precoVenda\": 29.90,\r\n        \"imagemUrl\": null,\r\n        \"disponivel\": true\r\n    },\r\n    {\r\n        \"id\": 205,\r\n        \"nome\": \"Batata frita\",\r\n        \"descricao\": \"Porção média\",\r\n        \"precoVenda\": 15.00,\r\n        \"imagemUrl\": null,\r\n        \"disponivel\": true\r\n    },\r\n    {\r\n        \"id\": 300,\r\n        \"nome\": \"Suco de laranja\",\r\n        \"descricao\": \"500 ml\",\r\n        \"precoVenda\": 8.00,\r\n        \"imagemUrl\": null,\r\n        \"disponivel\": false\r\n    }\r\n]",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{catalogoUrl}}/catalogo/produtos/internal",
+              "host": [
+                "{{catalogoUrl}}"
+              ],
+              "path": [
+                "catalogo",
+                "produtos",
+                "internal"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Catálogo",
+      "item": [
+        {
+          "name": "Listar produtos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 OK\", () => pm.response.to.have.status(200));",
+                  "const ids = pm.response.json().map(p => p.id);",
+                  "pm.test(\"Mostra os produtos 101 e 205\", () => {",
+                  "  pm.expect(ids).to.include(101);",
+                  "  pm.expect(ids).to.include(205);",
+                  "});",
+                  "pm.test(\"Não mostra o 300 (indisponível)\", () => pm.expect(ids).to.not.include(300));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{catalogoUrl}}/catalogo/produtos",
+              "host": [
+                "{{catalogoUrl}}"
+              ],
+              "path": [
+                "catalogo",
+                "produtos"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Buscar por nome",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 OK\", () => pm.response.to.have.status(200));",
+                  "const lista = pm.response.json();",
+                  "pm.test(\"Encontrou só 1 produto\", () => pm.expect(lista.length).to.eql(1));",
+                  "pm.test(\"É o X-salada\", () => pm.expect(lista[0].nome).to.eql(\"X-salada\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{catalogoUrl}}/catalogo/produtos?busca=salada",
+              "host": [
+                "{{catalogoUrl}}"
+              ],
+              "path": [
+                "catalogo",
+                "produtos"
+              ],
+              "query": [
+                {
+                  "key": "busca",
+                  "value": "salada"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Detalhe do produto",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 OK\", () => pm.response.to.have.status(200));",
+                  "const p = pm.response.json();",
+                  "pm.test(\"Nome é X-salada\", () => pm.expect(p.nome).to.eql(\"X-salada\"));",
+                  "pm.test(\"Preço é 29.90\", () => pm.expect(Number(p.precoVenda)).to.eql(29.9));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{catalogoUrl}}/catalogo/produtos/101",
+              "host": [
+                "{{catalogoUrl}}"
+              ],
+              "path": [
+                "catalogo",
+                "produtos",
+                "101"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Produto indisponível",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404 Not Found\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{catalogoUrl}}/catalogo/produtos/300",
+              "host": [
+                "{{catalogoUrl}}"
+              ],
+              "path": [
+                "catalogo",
+                "produtos",
+                "300"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Catálogo com id repetido",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400 Bad Request (recusado)\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Mensagem fala de ID repetido\", () => pm.expect(pm.response.json().mensagem).to.include(\"repetido\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "[\r\n    {\r\n        \"id\": 1,\r\n        \"nome\": \"Produto A\",\r\n        \"precoVenda\": 10.00,\r\n        \"disponivel\": true\r\n    },\r\n    {\r\n        \"id\": 1,\r\n        \"nome\": \"Produto B\",\r\n        \"precoVenda\": 12.00,\r\n        \"disponivel\": true\r\n    }\r\n]",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{catalogoUrl}}/catalogo/produtos/internal",
+              "host": [
+                "{{catalogoUrl}}"
+              ],
+              "path": [
+                "catalogo",
+                "produtos",
+                "internal"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Lista vazia limpa o catálogo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204 No Content\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "[]",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{catalogoUrl}}/catalogo/produtos/internal",
+              "host": [
+                "{{catalogoUrl}}"
+              ],
+              "path": [
+                "catalogo",
+                "produtos",
+                "internal"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Catálogo ficou vazio",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Lista vazia\", () => pm.expect(pm.response.json().length).to.eql(0));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{catalogoUrl}}/catalogo/produtos",
+              "host": [
+                "{{catalogoUrl}}"
+              ],
+              "path": [
+                "catalogo",
+                "produtos"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Recarregar o catálogo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204 No Content\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "[\r\n    {\r\n        \"id\": 101,\r\n        \"nome\": \"X-salada\",\r\n        \"descricao\": \"Pão, hambúrguer, queijo e salada\",\r\n        \"precoVenda\": 29.90,\r\n        \"imagemUrl\": null,\r\n        \"disponivel\": true\r\n    },\r\n    {\r\n        \"id\": 205,\r\n        \"nome\": \"Batata frita\",\r\n        \"descricao\": \"Porção média\",\r\n        \"precoVenda\": 15.00,\r\n        \"imagemUrl\": null,\r\n        \"disponivel\": true\r\n    },\r\n    {\r\n        \"id\": 300,\r\n        \"nome\": \"Suco de laranja\",\r\n        \"descricao\": \"500 ml\",\r\n        \"precoVenda\": 8.00,\r\n        \"imagemUrl\": null,\r\n        \"disponivel\": false\r\n    }\r\n]",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{catalogoUrl}}/catalogo/produtos/internal",
+              "host": [
+                "{{catalogoUrl}}"
+              ],
+              "path": [
+                "catalogo",
+                "produtos",
+                "internal"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Criar e calcular pedido",
+      "item": [
+        {
+          "name": "Criar pedido principal",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201 Created\", () => pm.response.to.have.status(201));",
+                  "const pedido = pm.response.json();",
+                  "pm.test(\"Total é 74.80\", () => pm.expect(Number(pedido.valorTotal)).to.eql(74.8));",
+                  "pm.test(\"Começa PENDENTE e não pago\", () => {",
+                  "  pm.expect(pedido.status).to.eql(\"PENDENTE\");",
+                  "  pm.expect(pedido.pago).to.eql(false);",
+                  "});",
+                  "pm.test(\"Tem 2 itens\", () => pm.expect(pedido.itens.length).to.eql(2));",
+                  "",
+                  "// guarda o id gerado para as próximas requisições",
+                  "pm.environment.set(\"pedidoId\", pedido.id);",
+                  "",
+                  "pm.test(\"Nome dos produtos vem do catálogo\", () => {",
+                  "  pm.expect(pedido.itens.map(i => i.nomeProduto)).to.include.members([\"X-salada\", \"Batata frita\"]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"clienteNome\": \"Maria Souza\",\r\n    \"enderecoEntrega\": \"Rua das Flores, 123\",\r\n    \"itens\": [\r\n        {\r\n            \"produtoId\": 101,\r\n            \"quantidade\": 2,\r\n            \"precoUnitario\": 29.90\r\n        },\r\n        {\r\n            \"produtoId\": 205,\r\n            \"quantidade\": 1,\r\n            \"precoUnitario\": 15.00\r\n        }\r\n    ]\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{pedidosUrl}}/pedidos",
+              "host": [
+                "{{pedidosUrl}}"
+              ],
+              "path": [
+                "pedidos"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Pagamento e situação",
+      "item": [
+        {
+          "name": "Preparar sem pagar",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400 Bad Request (recusado)\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"situacao\": \"EM_PREPARO\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{pedidosUrl}}/pedidos/{{pedidoId}}/situacao",
+              "host": [
+                "{{pedidosUrl}}"
+              ],
+              "path": [
+                "pedidos",
+                "{{pedidoId}}",
+                "situacao"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Pagamento com PIX",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 OK\", () => pm.response.to.have.status(200));\r\nconst p = pm.response.json();\r\npm.test(\"Ficou pago\", () => pm.expect(p.pago).to.eql(true));\r\npm.test(\"Status CONFIRMADO\", () => pm.expect(p.status).to.eql(\"CONFIRMADO\"));\r\npm.test(\"Forma de pagamento PIX\", () => pm.expect(p.formaPagamento).to.eql(\"PIX\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"formaPagamento\": \"PIX\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{pedidosUrl}}/pedidos/{{pedidoId}}/pagar",
+              "host": [
+                "{{pedidosUrl}}"
+              ],
+              "path": [
+                "pedidos",
+                "{{pedidoId}}",
+                "pagar"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Pagar de novo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400 Bad Request (recusado)\", () => pm.response.to.have.status(400));\r\npm.test(\"Mensagem diz que já está pago\", () => pm.expect(pm.response.json().erro).to.include(\"já se encontra pago\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"formaPagamento\": \"PIX\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{pedidosUrl}}/pedidos/{{pedidoId}}/pagar",
+              "host": [
+                "{{pedidosUrl}}"
+              ],
+              "path": [
+                "pedidos",
+                "{{pedidoId}}",
+                "pagar"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Pular etapa",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400 Bad Request (recusado)\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"situacao\": \"ENTREGUE\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{pedidosUrl}}/pedidos/{{pedidoId}}/situacao",
+              "host": [
+                "{{pedidosUrl}}"
+              ],
+              "path": [
+                "pedidos",
+                "{{pedidoId}}",
+                "situacao"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "EM_PREPARO",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 OK\", () => pm.response.to.have.status(200));\r\npm.test(\"Status agora é EM_PREPARO\", () => pm.expect(pm.response.json().status).to.eql(\"EM_PREPARO\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"situacao\": \"EM_PREPARO\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{pedidosUrl}}/pedidos/{{pedidoId}}/situacao",
+              "host": [
+                "{{pedidosUrl}}"
+              ],
+              "path": [
+                "pedidos",
+                "{{pedidoId}}",
+                "situacao"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "SAIU_PARA_ENTREGA",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 OK\", () => pm.response.to.have.status(200));\r\npm.test(\"Status agora é SAIU_PARA_ENTREGA\", () => pm.expect(pm.response.json().status).to.eql(\"SAIU_PARA_ENTREGA\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"situacao\": \"SAIU_PARA_ENTREGA\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{pedidosUrl}}/pedidos/{{pedidoId}}/situacao",
+              "host": [
+                "{{pedidosUrl}}"
+              ],
+              "path": [
+                "pedidos",
+                "{{pedidoId}}",
+                "situacao"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "ENTREGUE",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 OK\", () => pm.response.to.have.status(200));\r\npm.test(\"Status agora é ENTREGUE\", () => pm.expect(pm.response.json().status).to.eql(\"ENTREGUE\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"situacao\": \"ENTREGUE\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{pedidosUrl}}/pedidos/{{pedidoId}}/situacao",
+              "host": [
+                "{{pedidosUrl}}"
+              ],
+              "path": [
+                "pedidos",
+                "{{pedidoId}}",
+                "situacao"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Sincronização",
+      "item": [
+        {
+          "name": "Receptor interno direto",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204 No Content\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"id\": {{pedidoId}},\r\n    \"dataHora\": \"2026-11-28T10:00:00\",\r\n    \"clienteId\": 1,\r\n    \"clienteNome\": \"Maria Souza\",\r\n    \"enderecoEntrega\": \"Rua das Flores, 123\",\r\n    \"situacao\": \"ENTREGUE\",\r\n    \"pago\": true,\r\n    \"formaPagamento\": \"PIX\",\r\n    \"total\": 74.80,\r\n    \"itens\": [\r\n        {\r\n            \"produtoId\": 101,\r\n            \"produtoNome\": \"X-salada\",\r\n            \"quantidade\": 2,\r\n            \"precoUnitario\": 29.90,\r\n            \"subtotal\": 59.80\r\n        },\r\n        {\r\n            \"produtoId\": 205,\r\n            \"produtoNome\": \"Batata frita\",\r\n            \"quantidade\": 1,\r\n            \"precoUnitario\": 15.00,\r\n            \"subtotal\": 15.00\r\n        }\r\n    ]\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{catalogoUrl}}/pedidos/internal/{{pedidoId}}",
+              "host": [
+                "{{catalogoUrl}}"
+              ],
+              "path": [
+                "pedidos",
+                "internal",
+                "{{pedidoId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Uma única cópia",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 OK\", () => pm.response.to.have.status(200));\r\nconst id = Number(pm.environment.get(\"pedidoId\"));\r\nconst copias = pm.response.json().filter(p => p.id === id);\r\npm.test(\"Existe exatamente 1 cópia do pedido\", () => pm.expect(copias.length).to.eql(1));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{catalogoUrl}}/pedidos",
+              "host": [
+                "{{catalogoUrl}}"
+              ],
+              "path": [
+                "pedidos"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Consultas",
+      "item": [
+        {
+          "name": "Consultar pedido",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 OK\", () => pm.response.to.have.status(200));\r\nconst p = pm.response.json();\r\npm.test(\"É o mesmo pedido\", () => pm.expect(p.id).to.eql(Number(pm.environment.get(\"pedidoId\"))));\r\npm.test(\"Está ENTREGUE\", () => pm.expect(p.status).to.eql(\"ENTREGUE\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{pedidosUrl}}/pedidos/{{pedidoId}}",
+              "host": [
+                "{{pedidosUrl}}"
+              ],
+              "path": [
+                "pedidos",
+                "{{pedidoId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Listar com filtro",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 OK\", () => pm.response.to.have.status(200));\r\nconst lista = pm.response.json();\r\npm.test(\"Contém o pedido principal\", () => {\r\n  pm.expect(lista.map(p => p.id)).to.include(Number(pm.environment.get(\"pedidoId\")));\r\n});\r\npm.test(\"Todos estão ENTREGUE\", () => lista.forEach(p => pm.expect(p.status).to.eql(\"ENTREGUE\")));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{pedidosUrl}}/pedidos?status=ENTREGUE&pago=true",
+              "host": [
+                "{{pedidosUrl}}"
+              ],
+              "path": [
+                "pedidos"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "ENTREGUE"
+                },
+                {
+                  "key": "pago",
+                  "value": "true"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Pedido inexistente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404 Not Found\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{pedidosUrl}}/pedidos/999999",
+              "host": [
+                "{{pedidosUrl}}"
+              ],
+              "path": [
+                "pedidos",
+                "999999"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Consultar a cópia",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 OK\", () => pm.response.to.have.status(200));\r\npm.test(\"É o mesmo pedido\", () => pm.expect(pm.response.json().id).to.eql(Number(pm.environment.get(\"pedidoId\"))));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{catalogoUrl}}/pedidos/{{pedidoId}}",
+              "host": [
+                "{{catalogoUrl}}"
+              ],
+              "path": [
+                "pedidos",
+                "{{pedidoId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Contagens por situação",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 OK\", () => pm.response.to.have.status(200));\r\nconst c = pm.response.json();\r\npm.test(\"Tem as 6 situações\", () => {\r\n  [\"NOVO\", \"EM_PREPARO\", \"PRONTO_PARA_ENTREGA\", \"EM_ROTA_ENTREGA\", \"ENTREGUE\", \"CANCELADO\"]\r\n    .forEach(s => pm.expect(c).to.have.property(s));\r\n});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{catalogoUrl}}/pedidos/contagens",
+              "host": [
+                "{{catalogoUrl}}"
+              ],
+              "path": [
+                "pedidos",
+                "contagens"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Cópia inexistente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400 (cópia não encontrada)\", () => pm.response.to.have.status(400));\r\npm.test(\"Resposta tem mensagem\", () => pm.expect(pm.response.json()).to.have.property(\"mensagem\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{catalogoUrl}}/pedidos/999999",
+              "host": [
+                "{{catalogoUrl}}"
+              ],
+              "path": [
+                "pedidos",
+                "999999"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Cancelamento",
+      "item": [
+        {
+          "name": "Criar pedido para cancelar",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201 Created\", () => pm.response.to.have.status(201));\r\nconst pedido = pm.response.json();\r\npm.test(\"Começa PENDENTE\", () => pm.expect(pedido.status).to.eql(\"PENDENTE\"));\r\n\r\n// guarda o id do pedido que vai ser cancelado\r\npm.environment.set(\"pedidoCancelarId\", pedido.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"clienteNome\": \"João Lima\",\r\n    \"enderecoEntrega\": \"Av. Brasil, 500\",\r\n    \"itens\": [\r\n        {\r\n            \"produtoId\": 205,\r\n            \"quantidade\": 1,\r\n            \"precoUnitario\": 15.00\r\n        }\r\n    ]\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{pedidosUrl}}/pedidos",
+              "host": [
+                "{{pedidosUrl}}"
+              ],
+              "path": [
+                "pedidos"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Cancelar",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 OK\", () => pm.response.to.have.status(200));\r\npm.test(\"Status CANCELADO\", () => pm.expect(pm.response.json().status).to.eql(\"CANCELADO\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{pedidosUrl}}/pedidos/{{pedidoCancelarId}}/cancelar",
+              "host": [
+                "{{pedidosUrl}}"
+              ],
+              "path": [
+                "pedidos",
+                "{{pedidoCancelarId}}",
+                "cancelar"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Pagar pedido cancelado",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400 Bad Request (recusado)\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"formaPagamento\": \"PIX\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{pedidosUrl}}/pedidos/{{pedidoCancelarId}}/pagar",
+              "host": [
+                "{{pedidosUrl}}"
+              ],
+              "path": [
+                "pedidos",
+                "{{pedidoCancelarId}}",
+                "pagar"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Cancelar pedido entregue",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400 Bad Request (recusado)\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{pedidosUrl}}/pedidos/{{pedidoId}}/cancelar",
+              "host": [
+                "{{pedidosUrl}}"
+              ],
+              "path": [
+                "pedidos",
+                "{{pedidoId}}",
+                "cancelar"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Erros de validação",
+      "item": [
+        {
+          "name": "Quantidade zero",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400 Bad Request (recusado)\", () => pm.response.to.have.status(400));\r\npm.test(\"Mensagem fala de quantidade\", () => pm.expect(pm.response.json().erro).to.include(\"quantidade\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"clienteNome\": \"Maria Souza\",\r\n    \"enderecoEntrega\": \"Rua das Flores, 123\",\r\n    \"itens\": [\r\n        {\r\n            \"produtoId\": 101,\r\n            \"quantidade\": 0,\r\n            \"precoUnitario\": 29.90\r\n        }\r\n    ]\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{pedidosUrl}}/pedidos",
+              "host": [
+                "{{pedidosUrl}}"
+              ],
+              "path": [
+                "pedidos"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Lista de itens vazia",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400 Bad Request (recusado)\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"clienteNome\": \"Maria Souza\",\r\n    \"enderecoEntrega\": \"Rua das Flores, 123\",\r\n    \"itens\": []\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{pedidosUrl}}/pedidos",
+              "host": [
+                "{{pedidosUrl}}"
+              ],
+              "path": [
+                "pedidos"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Endereço vazio",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400 Bad Request (recusado)\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"clienteNome\": \"Maria Souza\",\r\n    \"enderecoEntrega\": \"\",\r\n    \"itens\": [\r\n        {\r\n            \"produtoId\": 101,\r\n            \"quantidade\": 1,\r\n            \"precoUnitario\": 29.90\r\n        }\r\n    ]\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{pedidosUrl}}/pedidos",
+              "host": [
+                "{{pedidosUrl}}"
+              ],
+              "path": [
+                "pedidos"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Preço diferente do catálogo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400 Bad Request (recusado)\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Mensagem fala de preço divergente\", () => pm.expect(pm.response.json().erro).to.include(\"Preço divergente\"));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"clienteNome\": \"Maria Souza\",\r\n    \"enderecoEntrega\": \"Rua das Flores, 123\",\r\n    \"itens\": [\r\n        {\r\n            \"produtoId\": 101,\r\n            \"quantidade\": 1,\r\n            \"precoUnitario\": 1.00\r\n        }\r\n    ]\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{pedidosUrl}}/pedidos",
+              "host": [
+                "{{pedidosUrl}}"
+              ],
+              "path": [
+                "pedidos"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Produto fora do catálogo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404 Not Found\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Mensagem fala do produto\", () => pm.expect(pm.response.json().erro).to.include(\"Produto não encontrado\"));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"clienteNome\": \"Maria Souza\",\r\n    \"enderecoEntrega\": \"Rua das Flores, 123\",\r\n    \"itens\": [\r\n        {\r\n            \"produtoId\": 999,\r\n            \"quantidade\": 1,\r\n            \"precoUnitario\": 10.00\r\n        }\r\n    ]\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{pedidosUrl}}/pedidos",
+              "host": [
+                "{{pedidosUrl}}"
+              ],
+              "path": [
+                "pedidos"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Produto indisponível no pedido",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404 Not Found (produto indisponível)\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"clienteNome\": \"Maria Souza\",\r\n    \"enderecoEntrega\": \"Rua das Flores, 123\",\r\n    \"itens\": [\r\n        {\r\n            \"produtoId\": 300,\r\n            \"quantidade\": 1,\r\n            \"precoUnitario\": 8.00\r\n        }\r\n    ]\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{pedidosUrl}}/pedidos",
+              "host": [
+                "{{pedidosUrl}}"
+              ],
+              "path": [
+                "pedidos"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Gateway",
+      "item": [
+        {
+          "name": "Produtos pelo gateway",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Mostra o produto 101\", () => pm.expect(pm.response.json().map(p => p.id)).to.include(101));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/produtos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "produtos"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Detalhe do produto pelo gateway",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Nome é X-salada\", () => pm.expect(pm.response.json().nome).to.eql(\"X-salada\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/catalogo/produtos/101",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "catalogo",
+                "produtos",
+                "101"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Criar pedido pelo gateway",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201 Created\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Total é 29.90\", () => pm.expect(Number(pm.response.json().valorTotal)).to.eql(29.9));",
+                  "pm.environment.set(\"pedidoGatewayId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"clienteNome\": \"Ana Reis\",\r\n    \"enderecoEntrega\": \"Rua A, 10\",\r\n    \"itens\": [\r\n        {\r\n            \"produtoId\": 101,\r\n            \"quantidade\": 1,\r\n            \"precoUnitario\": 29.90\r\n        }\r\n    ]\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/pedidos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pedidos"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Consultar pedido pelo gateway",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"É o mesmo pedido\", () => pm.expect(pm.response.json().id).to.eql(Number(pm.environment.get(\"pedidoGatewayId\"))));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/pedidos/{{pedidoGatewayId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pedidos",
+                "{{pedidoGatewayId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Pagar pelo gateway",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Status CONFIRMADO\", () => pm.expect(pm.response.json().status).to.eql(\"CONFIRMADO\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"formaPagamento\": \"CARTAO_CREDITO\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/pedidos/{{pedidoGatewayId}}/pagar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pedidos",
+                "{{pedidoGatewayId}}",
+                "pagar"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Cancelar pelo gateway",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 OK\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Status CANCELADO\", () => pm.expect(pm.response.json().status).to.eql(\"CANCELADO\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/pedidos/{{pedidoGatewayId}}/cancelar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pedidos",
+                "{{pedidoGatewayId}}",
+                "cancelar"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Contagens pelo gateway",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 OK\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/pedidos/contagens",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pedidos",
+                "contagens"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Rota interna bloqueada no gateway",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404 (rota interna não exposta)\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "[]",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/catalogo/produtos/internal",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "catalogo",
+                "produtos",
+                "internal"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}
