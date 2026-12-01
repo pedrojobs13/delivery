@@ -63,12 +63,6 @@ public class PedidoService {
         return PedidoResponse.from(salvo);
     }
 
-    @Transactional(readOnly = true)
-    public PedidoResponse buscarPorId(Long pedidoId) {
-        Pedido pedido = pedidoRepository.findById(pedidoId)
-                .orElseThrow(() -> new NoSuchElementException("Pedido não encontrado com ID: " + pedidoId));
-        return PedidoResponse.from(pedido);
-    }
 
     @Transactional
     public PedidoResponse cancelar(Long pedidoId) {
@@ -86,20 +80,6 @@ public class PedidoService {
         return PedidoResponse.from(pedidoRepository.save(pedido));
     }
 
-    @Transactional(readOnly = true)
-    public List<PedidoResponse> listar(StatusPedido status, Boolean pago) {
-        List<Pedido> pedidos;
-        if (status != null && pago != null) {
-            pedidos = pedidoRepository.findByStatusAndPago(status, pago);
-        } else if (status != null) {
-            pedidos = pedidoRepository.findByStatus(status);
-        } else if (pago != null) {
-            pedidos = pedidoRepository.findByPago(pago);
-        } else {
-            pedidos = pedidoRepository.findAll();
-        }
-        return pedidos.stream().map(PedidoResponse::from).toList();
-    }
 
     public void sincronizarCopia(PedidoResponse pedido) {
         consultaGateway.atualizar(pedido);

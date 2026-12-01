@@ -29,18 +29,7 @@ public class PedidosController {
         return ResponseEntity.status(HttpStatus.CREATED).body(resposta);
     }
 
-//    @GetMapping("/{id}")
-//    public ResponseEntity<PedidoResponse> buscarPorId(@PathVariable Long id) {
-//        return ResponseEntity.ok(pedidoService.buscarPorId(id));
-//    }
-//
-//    @GetMapping
-//    public ResponseEntity<List<PedidoResponse>> listar(
-//            @RequestParam(required = false) StatusPedido status,
-//            @RequestParam(required = false) Boolean pago
-//    ) {
-//        return ResponseEntity.ok(pedidoService.listar(status, pago));
-//    }
+
 
     @PostMapping("/{id}/pagar")
     public ResponseEntity<PedidoResponse> pagarPedido(
