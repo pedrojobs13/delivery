@@ -20,10 +20,13 @@ public class PedidoConsultaController {
     private final PedidoConsultaService pedidoConsultaService;
 
     @GetMapping("")
-    public ResponseEntity<List<PedidoConsulta>> listar() {
+    public ResponseEntity<List<PedidoConsulta>> listar(
+            @RequestParam(name = "status", required = false) SituacaoPedido status,
+            @RequestParam(name = "pago", required = false) Boolean pago
+    ) {
 
         List<PedidoConsulta> pedidos =
-                pedidoConsultaService.listar();
+                pedidoConsultaService.listar(status, pago);
 
         return ResponseEntity.ok(pedidos);
     }

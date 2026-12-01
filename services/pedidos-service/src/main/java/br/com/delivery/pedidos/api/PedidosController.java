@@ -4,15 +4,12 @@ import br.com.delivery.pedidos.api.dto.CriarPedidoRequest;
 import br.com.delivery.pedidos.api.dto.PagamentoRequest;
 import br.com.delivery.pedidos.api.dto.PedidoResponse;
 import br.com.delivery.pedidos.api.dto.SituacaoRequest;
-import br.com.delivery.pedidos.domain.StatusPedido;
 import br.com.delivery.pedidos.service.PedidoService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
 
 @RestController
 @RequestMapping("/pedidos")
@@ -21,14 +18,12 @@ public class PedidosController {
 
     private final PedidoService pedidoService;
 
-
     @PostMapping
     public ResponseEntity<PedidoResponse> criarPedido(@Valid @RequestBody CriarPedidoRequest request) {
         PedidoResponse resposta = pedidoService.criarPedido(request);
         pedidoService.sincronizarCopia(resposta);
         return ResponseEntity.status(HttpStatus.CREATED).body(resposta);
     }
-
 
 
     @PostMapping("/{id}/pagar")
@@ -44,9 +39,9 @@ public class PedidosController {
     }
 
     @PatchMapping("/{id}/situacao")
-    public ResponseEntity<PedidoResponse> alterarSituacao(
+    public ResponseEntity<PedidoResponse> avancaSituacao(
             @PathVariable Long id, @Valid @RequestBody SituacaoRequest request) {
-        PedidoResponse resposta = pedidoService.alterarSituacao(
+        PedidoResponse resposta = pedidoService.avancarSituacao(
                 id, request.situacao()
         );
         pedidoService.sincronizarCopia(resposta);

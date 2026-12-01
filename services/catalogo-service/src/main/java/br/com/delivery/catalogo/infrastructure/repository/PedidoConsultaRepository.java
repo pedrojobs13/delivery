@@ -25,5 +25,14 @@ public interface PedidoConsultaRepository extends JpaRepository<PedidoConsulta, 
             @Param("situacao") SituacaoPedido situacao
     );
 
-
+    @Query("""
+    select distinct p
+    from PedidoConsulta p
+    left join fetch p.itens
+    where (:status is null or p.situacao = :status)
+      and (:pago is null or p.pago = :pago)
+    """)
+    List<PedidoConsulta> listarComItens(
+            @Param("status") SituacaoPedido status,
+            @Param("pago") Boolean pago);
 }

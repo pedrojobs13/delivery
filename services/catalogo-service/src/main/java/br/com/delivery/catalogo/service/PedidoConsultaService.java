@@ -21,10 +21,11 @@ public class PedidoConsultaService {
 
     private final PedidoConsultaRepository pedidoConsultaRepository;
 
-    public List<PedidoConsulta> listar() {
-        return pedidoConsultaRepository.findAll();
+    public List<PedidoConsulta> listar(SituacaoPedido status, Boolean pago) {
+        return pedidoConsultaRepository.listarComItens(status, pago);
     }
 
+    @Transactional(readOnly = true)
     public PedidoConsulta buscar(Long id) throws DadosInvalidosException {
         return pedidoConsultaRepository.findById(id)
                 .orElseThrow(() -> new NoSuchElementException(

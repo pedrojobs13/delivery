@@ -12,7 +12,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
 import java.util.NoSuchElementException;
 
 @Service
@@ -73,10 +72,10 @@ public class PedidoService {
     }
 
     @Transactional
-    public PedidoResponse alterarSituacao(Long pedidoId, StatusPedido novaSituacao) {
+    public PedidoResponse avancarSituacao(Long pedidoId, StatusPedido novaSituacao) {
         Pedido pedido = pedidoRepository.findById(pedidoId)
                 .orElseThrow(() -> new NoSuchElementException("Pedido não encontrado com ID: " + pedidoId));
-        pedido.alterarSituacao(novaSituacao);
+        pedido.avancarSituacao(novaSituacao);
         return PedidoResponse.from(pedidoRepository.save(pedido));
     }
 

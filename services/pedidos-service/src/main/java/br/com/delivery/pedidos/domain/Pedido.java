@@ -62,7 +62,7 @@ public class Pedido {
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
-    public void alterarSituacao(StatusPedido novaSituacao) {
+    public void avancarSituacao(StatusPedido novaSituacao) {
         if (novaSituacao == null) {
             throw new IllegalArgumentException("A nova situação é obrigatória.");
         }

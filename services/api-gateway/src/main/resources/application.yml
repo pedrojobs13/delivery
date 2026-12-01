@@ -38,7 +38,7 @@ spring:
                 - StripPrefix=1
 
             - id: consultar-pedidos
-              uri: "${PEDIDOS_URL:http://localhost:8082}"
+              uri: "${PEDIDOS_URL:http://localhost:8081}"
               predicates:
                 - Method=GET
                 - Path=/pedidos,/pedidos/{id:[0-9]+}
