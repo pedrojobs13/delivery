@@ -9,6 +9,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
 import java.util.Map;
+import java.util.NoSuchElementException;
 
 
 @RestControllerAdvice
@@ -43,5 +44,12 @@ public class GlobalExceptionHandler {
                 .body(Map.of(
                         "mensagem", exception.getMessage()
                 ));
+    }
+    @ExceptionHandler(NoSuchElementException.class)
+    public ResponseEntity<Map<String, String>> tratarPedidoNaoEncontrado(
+            NoSuchElementException ex
+    ) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(Map.of("mensagem", ex.getMessage()));
     }
 }

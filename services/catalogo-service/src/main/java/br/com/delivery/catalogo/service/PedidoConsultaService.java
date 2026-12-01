@@ -11,10 +11,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 @Service
 @RequiredArgsConstructor
@@ -30,7 +27,7 @@ public class PedidoConsultaService {
 
     public PedidoConsulta buscar(Long id) throws DadosInvalidosException {
         return pedidoConsultaRepository.findById(id)
-                .orElseThrow(() -> new DadosInvalidosException(
+                .orElseThrow(() -> new NoSuchElementException(
                         "O ID da URL deve ser igual ao ID do pedido recebido"
                 ));
     }
@@ -47,17 +44,13 @@ public class PedidoConsultaService {
 
     @Transactional(rollbackFor = DadosInvalidosException.class)
     public void atualizar(Long id, PedidoConsultaDto dados) throws DadosInvalidosException {
-        if (dados == null || id == null) {
+        if (id == null || id <= 0 || dados == null) {
 
             throw new DadosInvalidosException(
                     "O ID da URL deve ser igual ao ID do pedido recebido"
             );
         }
-        if(!id.equals(buscar(id).getId())){
-            throw new DadosInvalidosException(
-                    "O ID da URL deve ser igual ao ID do pedido recebido"
-            );
-        }
+
         PedidoConsulta pedidoConsulta = toDomain(id, dados);
         pedidoConsultaRepository.save(pedidoConsulta);
     }

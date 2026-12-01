@@ -4,6 +4,8 @@ import br.com.delivery.pedidos.api.dto.CriarItemPedidoRequest;
 import br.com.delivery.pedidos.api.dto.CriarPedidoRequest;
 import br.com.delivery.pedidos.api.dto.PedidoResponse;
 import br.com.delivery.pedidos.domain.*;
+import br.com.delivery.pedidos.infrastructure.gateway.CatalogoGateway;
+import br.com.delivery.pedidos.infrastructure.gateway.PedidoConsultaGateway;
 import br.com.delivery.pedidos.repository.PedidoRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -20,6 +22,7 @@ public class PedidoService {
 
     private final PedidoRepository pedidoRepository;
     private final CatalogoGateway catalogoGateway;
+    private final PedidoConsultaGateway consultaGateway;
 
     @Transactional
     public PedidoResponse criarPedido(CriarPedidoRequest request) {
@@ -96,5 +99,9 @@ public class PedidoService {
             pedidos = pedidoRepository.findAll();
         }
         return pedidos.stream().map(PedidoResponse::from).toList();
+    }
+
+    public void sincronizarCopia(PedidoResponse pedido) {
+        consultaGateway.atualizar(pedido);
     }
 }

@@ -1,4 +1,4 @@
-package br.com.delivery.pedidos.infrastructure.gateway;
+package br.com.delivery.pedidos.infrastructure.gateway.feign;
 
 import br.com.delivery.pedidos.api.dto.ProdutoCatalogoResponse;
 import org.springframework.cloud.openfeign.FeignClient;

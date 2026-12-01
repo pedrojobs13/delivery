@@ -1,12 +1,10 @@
 package br.com.delivery.pedidos.infrastructure.gateway.impl;
 
-import br.com.delivery.pedidos.domain.CatalogoGateway;
+import br.com.delivery.pedidos.infrastructure.gateway.CatalogoGateway;
 import br.com.delivery.pedidos.domain.ProdutoCatalogo;
-import br.com.delivery.pedidos.infrastructure.gateway.CatalogoFeignClient;
+import br.com.delivery.pedidos.infrastructure.gateway.feign.CatalogoFeignClient;
 import feign.FeignException;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.log4j.Log4j;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.util.NoSuchElementException;

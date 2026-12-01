@@ -24,8 +24,9 @@ public class PedidosController {
 
     @PostMapping
     public ResponseEntity<PedidoResponse> criarPedido(@Valid @RequestBody CriarPedidoRequest request) {
-        PedidoResponse response = pedidoService.criarPedido(request);
-        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+        PedidoResponse resposta = pedidoService.criarPedido(request);
+        pedidoService.sincronizarCopia(resposta);
+        return ResponseEntity.status(HttpStatus.CREATED).body(resposta);
     }
 
     @GetMapping("/{id}")
@@ -46,18 +47,27 @@ public class PedidosController {
             @PathVariable Long id,
             @Valid @RequestBody PagamentoRequest request
     ) {
-        PedidoResponse response = pedidoService.simularPagamento(id, request.formaPagamento());
-        return ResponseEntity.ok(response);
+        PedidoResponse resposta = pedidoService.simularPagamento(
+                id, request.formaPagamento()
+        );
+        pedidoService.sincronizarCopia(resposta);
+        return ResponseEntity.ok(resposta);
     }
 
     @PatchMapping("/{id}/situacao")
     public ResponseEntity<PedidoResponse> alterarSituacao(
             @PathVariable Long id, @Valid @RequestBody SituacaoRequest request) {
-        return ResponseEntity.ok(pedidoService.alterarSituacao(id, request.situacao()));
+        PedidoResponse resposta = pedidoService.alterarSituacao(
+                id, request.situacao()
+        );
+        pedidoService.sincronizarCopia(resposta);
+        return ResponseEntity.ok(resposta);
     }
 
     @PatchMapping("/{id}/cancelar")
     public ResponseEntity<PedidoResponse> cancelar(@PathVariable Long id) {
-        return ResponseEntity.ok(pedidoService.cancelar(id));
+        PedidoResponse resposta = pedidoService.cancelar(id);
+        pedidoService.sincronizarCopia(resposta);
+        return ResponseEntity.ok(resposta);
     }
 }
