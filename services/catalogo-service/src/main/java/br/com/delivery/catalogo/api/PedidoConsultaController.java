@@ -55,7 +55,7 @@ public class PedidoConsultaController {
             @PathVariable("id") Long id,
             @RequestBody PedidoConsultaDto dados)
             throws DadosInvalidosException {
-
+        System.out.println(dados);
         pedidoConsultaService.atualizar(id, dados);
 
         return ResponseEntity.noContent().build();

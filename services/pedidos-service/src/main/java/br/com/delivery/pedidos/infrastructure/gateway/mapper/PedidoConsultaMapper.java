@@ -50,7 +50,8 @@ public final class PedidoConsultaMapper {
 
     private static String converterSituacao(StatusPedido status) {
         return switch (status) {
-            case PENDENTE, CONFIRMADO -> "NOVO";
+            case PENDENTE -> "NOVO";
+            case CONFIRMADO -> "CONFIRMADO";
             case SAIU_PARA_ENTREGA -> "EM_ROTA_ENTREGA";
             case EM_PREPARO, ENTREGUE, CANCELADO -> status.name();
         };

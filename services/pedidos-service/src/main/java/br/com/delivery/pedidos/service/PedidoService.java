@@ -81,6 +81,7 @@ public class PedidoService {
 
 
     public void sincronizarCopia(PedidoResponse pedido) {
+        log.warn("Sincronizando pedido: {}", pedido);
         consultaGateway.atualizar(pedido);
     }
 }

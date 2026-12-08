@@ -1,6 +1,8 @@
 package br.com.delivery.catalogo.api;
 
 import br.com.delivery.catalogo.api.dto.ProdutoCard;
+import br.com.delivery.catalogo.domain.PedidoConsulta;
+import br.com.delivery.catalogo.domain.SituacaoPedido;
 import br.com.delivery.catalogo.domain.model.ProdutoConsulta;
 import br.com.delivery.catalogo.exceptions.CatalogoInvalidoException;
 import br.com.delivery.catalogo.exceptions.ProdutoNaoEncontradoException;
